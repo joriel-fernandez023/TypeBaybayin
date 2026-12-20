@@ -1,0 +1,272 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-baybayin: "Noto Sans Tagalog", "Segoe UI Historic", "Noto Sans Tagalog Fallback", sans-serif;
+
+  --color-parchment: #f5eedd;
+  --color-parchment-deep: #ebe0c8;
+  --color-parchment-dark: #e2d5b8;
+  --color-cream: #fcf8ef;
+  --color-ink: #221b15;
+  --color-ink-soft: #5d5247;
+  --color-ink-muted: #877968;
+  --color-line: #dccdaf;
+  --color-line-soft: #ebe1cd;
+  --color-gold: #c08a24;
+  --color-gold-deep: #93670f;
+  --color-gold-light: #e6bd63;
+  --color-gold-pale: #f4e5c3;
+  --color-clay: #a8452c;
+  --color-clay-deep: #873420;
+  --color-clay-pale: #f5dfd4;
+  --color-teal: #1f4d45;
+  --color-teal-deep: #163832;
+  --color-teal-pale: #dbe9e2;
+
+  --shadow-hard: 4px 4px 0 0 var(--color-ink);
+  --shadow-hard-sm: 2px 2px 0 0 var(--color-ink);
+  --shadow-hard-gold: 5px 5px 0 0 var(--color-gold);
+  --shadow-hard-white: 4px 4px 0 0 rgba(252, 248, 239, 0.22);
+  --shadow-lift: 0 22px 45px -24px rgba(34, 27, 21, 0.45);
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-late: float 8.5s ease-in-out 1.2s infinite;
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-shake: shake 0.38s ease-in-out both;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+  --animate-spin-slow: spin 26s linear infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-parchment);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-gold-light);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 0.8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Baybayin script text: Noto Sans Tagalog shapes the kudlit marks. */
+  .bb {
+    font-family: var(--font-baybayin);
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0.015em;
+    font-feature-settings: normal;
+    font-variant-ligatures: normal;
+    white-space: nowrap;
+  }
+
+  .bb-wrap {
+    white-space: normal;
+  }
+
+  /*
+   * Large Baybayin examples inside a container-sized card.
+   * The font scales with the card's content width (11.5cqi keeps the widest
+   * word in the lessons, 294px at 2.15rem, inside the padded card) and falls
+   * back to a fixed size on browsers without container query units.
+   */
+  .bb-example {
+    display: inline-block;
+    max-width: 100%;
+    font-size: 1.6rem;
+    font-size: min(2.15rem, 11.5cqi);
+    line-height: 1.7;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Warm paper grain overlay used on large surfaces. */
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.055;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Woven banig-inspired backdrop. */
+  .weave {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(192, 138, 36, 0.085) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(-45deg, rgba(192, 138, 36, 0.085) 0 1px, transparent 1px 14px);
+  }
+
+  .weave-dark {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(230, 189, 99, 0.07) 0 1px, transparent 1px 16px),
+      repeating-linear-gradient(-45deg, rgba(230, 189, 99, 0.07) 0 1px, transparent 1px 16px);
+  }
+
+  /* Subtle dotted grid for hero and game backdrops. */
+  .dot-grid {
+    background-image: radial-gradient(rgba(34, 27, 21, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .rule-ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .rule-ornament::before,
+  .rule-ornament::after {
+    content: "";
+    display: block;
+    width: 1.75rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  /* Thin, themed horizontal scrollbars (chart on small screens). */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border-radius: 999px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
