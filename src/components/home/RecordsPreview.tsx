@@ -30,11 +30,7 @@ export function RecordsPreview() {
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
-            title={
-              <>
-                Your progress, <em className="italic text-gold-deep">kept on this device</em>
-              </>
-            }
+            title="Your Progress"
             description="Every finished round is saved in this browser, grouped by game mode and time limit. Timed rounds are recorded by accuracy and speed (words per second); No Timer rounds keep your five-lives results. Pick a mode and a timer card to open its saved attempts."
           />
           <ButtonLink to="/records" variant="outline" size="md" className="self-start">
