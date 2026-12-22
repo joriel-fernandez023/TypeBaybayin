@@ -83,15 +83,7 @@ export function Hero() {
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:grid-cols-[1.06fr_0.94fr] lg:gap-8 lg:pb-24 lg:pt-20">
         <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-2.5 rounded-full border border-line bg-cream/90 px-4 py-1.5 text-[0.7rem] font-bold uppercase tracking-[0.15em] text-ink-soft sm:text-xs">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-gold opacity-60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-gold-deep" />
-            </span>
-            Baybayin · the pre-colonial script of the Philippines
-          </p>
-
-          <h1 className="mt-5 font-display text-[2.9rem] font-semibold leading-[0.97] tracking-[-0.03em] text-ink text-balance sm:text-6xl xl:text-[4.35rem]">
+          <h1 className="font-display text-[2.9rem] font-semibold leading-[0.97] tracking-[-0.03em] text-ink text-balance sm:text-6xl xl:text-[4.35rem]">
             Type<span className="italic text-gold-deep">Baybayin</span>
           </h1>
           <p className="mt-4 font-display text-2xl font-medium italic leading-tight text-gold-deep sm:text-[1.9rem]">

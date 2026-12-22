@@ -63,14 +63,20 @@ export function LessonsPage() {
           <div className="max-w-2xl">
             <p className="eyebrow inline-flex items-center gap-2.5 text-gold-deep">
               <span className="h-px w-7 bg-gold-deep/60" aria-hidden="true" />
-              Baybayin
+              {isPractice ? 'Practice mode' : 'Baybayin'}
             </p>
             <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink text-balance sm:text-5xl">
-              <em className="italic text-gold-deep">{isPractice ? 'Practice' : 'Lessons'}</em>
+              {isPractice ? (
+                <>
+                  Practise without the <em className="italic text-gold-deep">pressure</em>
+                </>
+              ) : (
+                <em className="italic text-gold-deep">Lessons</em>
+              )}
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-soft sm:text-[1.05rem]">
               {isPractice
-                ? 'Untimed drills with instant feedback for recognizing, reading and writing Baybayin. Nothing here is recorded.'
+                ? 'Three untimed drills with instant feedback and explanations, plus a free translator sandbox. Practice never affects your local records — it is just you, the glyphs, and room to make mistakes.'
                 : 'Learn to read and write Baybayin in eight short lessons, from what the script is to reading whole sentences. When you are ready, open Practice for untimed drills with instant feedback.'}
             </p>
           </div>

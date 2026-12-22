@@ -50,11 +50,7 @@ export function RecordsPage() {
         <div aria-hidden="true" className="weave absolute inset-0 opacity-70" />
         <div className="relative mx-auto max-w-7xl px-5 pb-9 pt-10 sm:px-8 sm:pb-10 sm:pt-14">
           <div className="max-w-2xl">
-            <p className="eyebrow inline-flex items-center gap-2.5 text-gold-deep">
-              <span className="h-px w-7 bg-gold-deep/60" aria-hidden="true" />
-              Local user record
-            </p>
-            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink text-balance sm:text-5xl">
+            <h1 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink text-balance sm:text-5xl">
               <em className="italic text-gold-deep">Records</em>
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-soft sm:text-[1.05rem]">

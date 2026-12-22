@@ -170,18 +170,7 @@ export function PracticePanel() {
   if (view === null) {
     return (
       <div>
-        <div className="max-w-2xl">
-          <p className="eyebrow text-gold-deep">Practice mode</p>
-          <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
-            Practise without the <em className="italic text-gold-deep">pressure</em>
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-ink-soft">
-            Three untimed drills with instant feedback and explanations, plus a free translator sandbox. Practice never
-            affects your local records — it is just you, the glyphs, and room to make mistakes.
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           {ACTIVITIES.map((activity, activityIndex) => (
             <button
               key={activity.kind}
