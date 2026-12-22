@@ -152,6 +152,105 @@ export function hasUnsupportedLetters(input: string): boolean {
   return UNSUPPORTED_LETTER.test(input)
 }
 
+const CONSONANT_READINGS: Record<string, string> = {
+  [BB.KA]: 'k',
+  [BB.GA]: 'g',
+  [BB.NGA]: 'ng',
+  [BB.TA]: 't',
+  [BB.DA]: 'd',
+  [BB.NA]: 'n',
+  [BB.PA]: 'p',
+  [BB.BA]: 'b',
+  [BB.MA]: 'm',
+  [BB.YA]: 'y',
+  [BB.RA]: 'r',
+  [BB.LA]: 'l',
+  [BB.WA]: 'w',
+  [BB.SA]: 's',
+  [BB.HA]: 'h',
+}
+
+const INDEPENDENT_VOWEL_READINGS: Record<string, string> = {
+  [BB.A]: 'a',
+  [BB.I]: 'i',
+  [BB.U]: 'u',
+}
+
+const VOWEL_SIGN_READINGS: Record<string, string> = {
+  [BB.VOWEL_I]: 'i',
+  [BB.VOWEL_U]: 'u',
+}
+
+const VIRAMA_MARKS = new Set<string>([BB.VIRAMA, BB.PAMUDPOD])
+
+const PUNCTUATION_READINGS: Record<string, string> = {
+  [BB.COMMA]: ',',
+  [BB.PERIOD]: '.',
+}
+
+export interface DecodeResult {
+  /** Latin reading; spaces, line breaks and non-Baybayin characters are kept as typed. */
+  text: string
+  /** Baybayin marks that had no consonant to attach to and were skipped. */
+  skipped: string[]
+  /** Number of Baybayin letters and punctuation marks that were read. */
+  glyphs: number
+}
+
+/**
+ * Converts Baybayin Unicode text back into a Latin reading, the reverse of
+ * encodeBaybayin. Each consonant carries the inherent vowel "a" unless a
+ * kudlit changes it to i/u or a krus-kudlit / pamudpod (U+1714 / U+1715)
+ * cancels it. Because e/i and o/u share marks, the reading uses the i and u
+ * forms. Spaces, line breaks and punctuation pass through unchanged.
+ */
+export function decodeBaybayin(input: string): DecodeResult {
+  const chars = Array.from(input)
+  let text = ''
+  let glyphs = 0
+  const skipped = new Set<string>()
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    const consonant = CONSONANT_READINGS[ch]
+    if (consonant) {
+      glyphs++
+      const next = chars[i + 1]
+      const vowel = next ? VOWEL_SIGN_READINGS[next] : undefined
+      if (vowel) {
+        text += consonant + vowel
+        i++
+      } else if (next && VIRAMA_MARKS.has(next)) {
+        text += consonant
+        i++
+      } else {
+        text += consonant + 'a'
+      }
+      continue
+    }
+    const vowel = INDEPENDENT_VOWEL_READINGS[ch]
+    if (vowel) {
+      glyphs++
+      text += vowel
+      continue
+    }
+    const punctuation = PUNCTUATION_READINGS[ch]
+    if (punctuation) {
+      glyphs++
+      text += punctuation
+      continue
+    }
+    if (VOWEL_SIGN_READINGS[ch] || VIRAMA_MARKS.has(ch)) {
+      // A kudlit or krus-kudlit with no consonant in front of it has nothing to attach to.
+      skipped.add(ch)
+      continue
+    }
+    text += ch
+  }
+
+  return { text, skipped: Array.from(skipped), glyphs }
+}
+
 /**
  * Normalizes a Latin answer for comparison: lowercase, hyphens removed,
  * punctuation treated as a space, whitespace collapsed.

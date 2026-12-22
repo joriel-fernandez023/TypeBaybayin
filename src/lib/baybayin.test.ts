@@ -3,6 +3,7 @@ import {
   BB,
   acceptedChars,
   countWords,
+  decodeBaybayin,
   encodeBaybayin,
   gradeTransition,
   hasUnsupportedLetters,
@@ -79,6 +80,58 @@ describe('toBaybayin', () => {
     expect(result.text).not.toMatch(/[a-z]/i)
     expect(hasUnsupportedLetters('Vicente')).toBe(true)
     expect(hasUnsupportedLetters('magandang umaga')).toBe(false)
+  })
+})
+
+describe('decodeBaybayin', () => {
+  it('reads basic syllables with the inherent a', () => {
+    expect(decodeBaybayin('ᜐᜎᜋᜆ᜔').text).toBe('salamat')
+    expect(decodeBaybayin('ᜋᜄᜈ᜔ᜇᜅ᜔ ᜂᜋᜄ').text).toBe('magandang umaga')
+    expect(decodeBaybayin(toBaybayin('araw')).text).toBe('araw')
+  })
+
+  it('reads kudlit marks as i and u and cancels vowels with either kudlit form', () => {
+    expect(decodeBaybayin(`${BB.BA}${BB.VOWEL_I}`).text).toBe('bi')
+    expect(decodeBaybayin(`${BB.BA}${BB.VOWEL_U}`).text).toBe('bu')
+    expect(decodeBaybayin(`${BB.RA}${BB.VOWEL_I}${BB.LA}${BB.VOWEL_U}`).text).toBe('rilu')
+    expect(decodeBaybayin(`${BB.BA}${BB.VIRAMA}`).text).toBe('b')
+    expect(decodeBaybayin(`${BB.BA}${BB.PAMUDPOD}`).text).toBe('b')
+    expect(decodeBaybayin(`${BB.RA}${BB.PAMUDPOD}`).text).toBe('r')
+    expect(decodeBaybayin(`${BB.RA}${BB.VIRAMA}`).text).toBe('r')
+  })
+
+  it('reads independent vowels and the ng glyph', () => {
+    expect(decodeBaybayin(toBaybayin('ikaw')).text).toBe('ikaw')
+    expect(decodeBaybayin(toBaybayin('ngiti')).text).toBe('ngiti')
+    expect(decodeBaybayin(toBaybayin('tanghali')).text).toBe('tanghali')
+    expect(decodeBaybayin(`${BB.I} ${BB.U}`).text).toBe('i u')
+    expect(decodeBaybayin(`${BB.NGA}${V}`).text).toBe('ng')
+  })
+
+  it('reads back words, phrases and paragraphs using the i and u forms', () => {
+    expect(decodeBaybayin(toBaybayin('kumusta ka')).text).toBe('kumusta ka')
+    expect(decodeBaybayin(toBaybayin('isang magandang umaga')).text).toBe('isang magandang umaga')
+    expect(decodeBaybayin(toBaybayin('salamat')).text).toBe('salamat')
+    // e/i and o/u share glyphs, so the reading returns i and u.
+    expect(decodeBaybayin(toBaybayin('bundok')).text).toBe('bunduk')
+    expect(decodeBaybayin(toBaybayin('pag-ibig')).text).toBe('pagibig')
+  })
+
+  it('keeps spaces, line breaks and non-Baybayin punctuation', () => {
+    const paragraph = `${toBaybayin('salamat')} ${toBaybayin('mabuhay')}\n${toBaybayin('kumusta ka')}`
+    expect(decodeBaybayin(paragraph).text).toBe('salamat mabuhay\nkumusta ka')
+    expect(decodeBaybayin(`“${toBaybayin('salamat')}!”`).text).toBe('“salamat!”')
+    expect(decodeBaybayin(`${BB.PERIOD} ${BB.COMMA}`).text).toBe('. ,')
+    expect(decodeBaybayin('plain latin text').text).toBe('plain latin text')
+  })
+
+  it('reports stray marks and counts only decoded Baybayin glyphs', () => {
+    const result = decodeBaybayin(`${BB.VOWEL_I}${toBaybayin('salamat')}${BB.VIRAMA}`)
+    expect(result.text).toBe('salamat')
+    expect(result.skipped).toEqual([BB.VOWEL_I, BB.VIRAMA])
+    expect(result.glyphs).toBe(4)
+    expect(decodeBaybayin('').glyphs).toBe(0)
+    expect(decodeBaybayin('  hello ').glyphs).toBe(0)
   })
 })
 

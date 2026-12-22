@@ -15,7 +15,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { encodeBaybayin, isCorrectAnswer, sanitizeTyped } from '../../lib/baybayin'
+import { BB, decodeBaybayin, encodeBaybayin, isCorrectAnswer, sanitizeTyped, toBaybayin } from '../../lib/baybayin'
 import { buildPracticeRound, type PracticeKind, type PracticeQuestion } from '../../lib/practice'
 import { cn } from '../../lib/utils'
 import { Bb } from '../ui/BaybayinText'
@@ -26,6 +26,7 @@ const LETTERS = ['A', 'B', 'C', 'D']
 
 type ActivityKind = PracticeKind | 'sandbox'
 type AnswerStatus = 'unanswered' | 'correct' | 'wrong'
+type SandboxDirection = 'latin-to-baybayin' | 'baybayin-to-latin'
 
 interface Session {
   kind: PracticeKind
@@ -69,6 +70,17 @@ const ACTIVITIES = [
 ]
 
 const SANDBOX_EXAMPLES = ['Magandang umaga po', 'Salamat', 'Mahal kita', 'Isang magandang umaga']
+const SANDBOX_BAYBAYIN_EXAMPLES = ['Salamat', 'Mahal kita', 'Kumusta ka', 'Isang magandang umaga'].map((example) =>
+  toBaybayin(example),
+)
+const SANDBOX_LATIN_LIMIT = 280
+const SANDBOX_BAYBAYIN_LIMIT = 2000
+const SKIPPED_MARK_NAMES: Record<string, string> = {
+  [BB.VOWEL_I]: 'kudlit above',
+  [BB.VOWEL_U]: 'kudlit below',
+  [BB.VIRAMA]: 'krus-kudlit',
+  [BB.PAMUDPOD]: 'pamudpod',
+}
 
 function summaryFor(score: number, total: number): { title: string; note: string } {
   const ratio = total > 0 ? score / total : 0
@@ -82,7 +94,9 @@ export function PracticePanel() {
   const [view, setView] = useState<ActivityKind | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [copied, setCopied] = useState(false)
+  const [sandboxDirection, setSandboxDirection] = useState<SandboxDirection>('latin-to-baybayin')
   const [sandboxText, setSandboxText] = useState('')
+  const [sandboxBaybayinText, setSandboxBaybayinText] = useState('')
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const readInputRef = useRef<HTMLInputElement>(null)
 
@@ -100,7 +114,14 @@ export function PracticePanel() {
     }
   }, [status, index, done, kind])
 
-  const sandboxResult = useMemo(() => encodeBaybayin(sandboxText), [sandboxText])
+  const sandboxToBaybayin = sandboxDirection === 'latin-to-baybayin'
+  const encodedSandbox = useMemo(() => encodeBaybayin(sandboxText), [sandboxText])
+  const decodedSandbox = useMemo(() => decodeBaybayin(sandboxBaybayinText), [sandboxBaybayinText])
+  const sandboxInput = sandboxToBaybayin ? sandboxText : sandboxBaybayinText
+  const sandboxLimit = sandboxToBaybayin ? SANDBOX_LATIN_LIMIT : SANDBOX_BAYBAYIN_LIMIT
+  const sandboxOutput = sandboxToBaybayin ? encodedSandbox.text : decodedSandbox.text
+  const hasSandboxOutput = sandboxToBaybayin ? encodedSandbox.text.length > 0 : decodedSandbox.glyphs > 0
+  const sandboxSkipped = sandboxToBaybayin ? encodedSandbox.unsupported : decodedSandbox.skipped
 
   function startRound(nextKind: PracticeKind) {
     setSession({
@@ -155,14 +176,25 @@ export function PracticePanel() {
     setSession({ ...session, index: session.index + 1, selected: null, typed: '', status: 'unanswered' })
   }
 
-  async function copyBaybayin() {
-    if (!sandboxResult.text) return
+  function updateSandboxInput(value: string) {
+    setCopied(false)
+    if (sandboxToBaybayin) setSandboxText(value)
+    else setSandboxBaybayinText(value)
+  }
+
+  function chooseSandboxDirection(direction: SandboxDirection) {
+    setSandboxDirection(direction)
+    setCopied(false)
+  }
+
+  async function copySandboxOutput() {
+    if (!hasSandboxOutput) return
     try {
-      await navigator.clipboard.writeText(sandboxResult.text)
+      await navigator.clipboard.writeText(sandboxOutput)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      // Clipboard access can be blocked; the script stays visible for manual copying.
+      // Clipboard access can be blocked; the text stays visible for manual copying.
     }
   }
 
@@ -221,8 +253,8 @@ export function PracticePanel() {
                 Translator sandbox
               </span>
               <span className="mt-1.5 block max-w-xl text-sm leading-relaxed text-cream/70">
-                Type any Tagalog word or sentence and watch it turn into Baybayin live. See how hyphens, kudlit marks and
-                final consonants behave as you experiment.
+                Type any Tagalog word or sentence and watch it turn into Baybayin live — or paste Baybayin script to read
+                it back in Latin letters. See how hyphens, kudlit marks and final consonants behave as you experiment.
               </span>
             </span>
           </span>
@@ -259,43 +291,94 @@ export function PracticePanel() {
             Translator sandbox
           </h2>
           <p className="mt-2 text-base leading-relaxed text-ink-soft">
-            Type Tagalog in Latin letters and watch it become Baybayin. Nothing is saved — experiment freely.
+            Type Tagalog in Latin letters to turn it into Baybayin, or paste Baybayin script to read it back in Latin
+            letters. Nothing is saved — experiment freely.
           </p>
+          <div
+            role="group"
+            aria-label="Translation direction"
+            className="mt-5 inline-flex rounded-full border-2 border-ink/12 bg-cream p-1"
+          >
+            <button
+              type="button"
+              aria-pressed={sandboxToBaybayin}
+              onClick={() => chooseSandboxDirection('latin-to-baybayin')}
+              className={cn(
+                'rounded-full px-4 py-2 text-sm font-bold transition-colors',
+                sandboxToBaybayin ? 'bg-ink text-cream' : 'text-ink-soft hover:bg-parchment hover:text-ink',
+              )}
+            >
+              Latin → Baybayin
+            </button>
+            <button
+              type="button"
+              aria-pressed={!sandboxToBaybayin}
+              onClick={() => chooseSandboxDirection('baybayin-to-latin')}
+              className={cn(
+                'rounded-full px-4 py-2 text-sm font-bold transition-colors',
+                !sandboxToBaybayin ? 'bg-ink text-cream' : 'text-ink-soft hover:bg-parchment hover:text-ink',
+              )}
+            >
+              Baybayin → Latin
+            </button>
+          </div>
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <div className="rounded-3xl border-2 border-ink/12 bg-cream p-5 sm:p-6">
             <label htmlFor="sandbox-input" className="eyebrow text-[0.64rem] text-ink-muted">
-              Tagalog · Latin letters
+              {sandboxToBaybayin ? 'Tagalog · Latin letters' : 'Baybayin · word, phrase or paragraph'}
             </label>
             <textarea
               id="sandbox-input"
-              value={sandboxText}
-              onChange={(event) => setSandboxText(event.target.value)}
+              value={sandboxInput}
+              onChange={(event) => updateSandboxInput(event.target.value)}
               rows={5}
-              maxLength={280}
-              placeholder="Halimbawa: Magandang umaga po!"
-              className="mt-2 w-full resize-y rounded-2xl border-2 border-ink/15 bg-parchment/50 px-4 py-3 text-lg leading-relaxed text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+              maxLength={sandboxLimit}
+              lang="tl"
+              spellCheck={sandboxToBaybayin ? undefined : false}
+              autoCorrect={sandboxToBaybayin ? undefined : 'off'}
+              autoCapitalize={sandboxToBaybayin ? undefined : 'none'}
+              placeholder={sandboxToBaybayin ? 'Halimbawa: Magandang umaga po!' : 'ᜋᜄᜈ᜔ᜇᜅ᜔ ᜂᜋᜄ'}
+              className={cn(
+                'mt-2 w-full resize-y rounded-2xl border-2 border-ink/15 bg-parchment/50 px-4 py-3 text-ink transition-colors focus:border-ink focus:outline-none',
+                sandboxToBaybayin
+                  ? 'text-lg leading-relaxed placeholder:text-ink-muted/70'
+                  : 'bb whitespace-pre-wrap break-words text-[1.5rem] leading-[1.9] placeholder:text-ink-muted/50',
+              )}
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="mr-1 text-[0.66rem] font-bold uppercase tracking-wider text-ink-muted">Try</span>
-              {SANDBOX_EXAMPLES.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => setSandboxText(example)}
-                  className="rounded-full border-2 border-line bg-parchment px-3 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-ink hover:text-ink"
-                >
-                  {example}
-                </button>
-              ))}
+              {sandboxToBaybayin
+                ? SANDBOX_EXAMPLES.map((example) => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => updateSandboxInput(example)}
+                      className="rounded-full border-2 border-line bg-parchment px-3 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                    >
+                      {example}
+                    </button>
+                  ))
+                : SANDBOX_BAYBAYIN_EXAMPLES.map((example) => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => updateSandboxInput(example)}
+                      className="bb rounded-full border-2 border-line bg-parchment px-3.5 py-2 text-[1.05rem] leading-none text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                    >
+                      {example}
+                    </button>
+                  ))}
             </div>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs text-ink-muted">{sandboxText.length} / 280 characters</p>
+              <p className="text-xs text-ink-muted">
+                {sandboxInput.length} / {sandboxLimit} characters
+              </p>
               <button
                 type="button"
-                onClick={() => setSandboxText('')}
-                disabled={sandboxText.length === 0}
+                onClick={() => updateSandboxInput('')}
+                disabled={sandboxInput.length === 0}
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-40"
               >
                 <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
@@ -306,11 +389,13 @@ export function PracticePanel() {
 
           <div className="flex flex-col rounded-3xl border-2 border-ink bg-ink p-5 text-cream shadow-hard-gold sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="eyebrow text-[0.64rem] text-gold-light">Baybayin · ᜊᜌ᜔ᜊᜌᜒᜈ᜔</span>
+              <span className="eyebrow text-[0.64rem] text-gold-light">
+                {sandboxToBaybayin ? 'Baybayin · ᜊᜌ᜔ᜊᜌᜒᜈ᜔' : 'Latin · Tagalog reading'}
+              </span>
               <button
                 type="button"
-                onClick={copyBaybayin}
-                disabled={!sandboxResult.text}
+                onClick={copySandboxOutput}
+                disabled={!hasSandboxOutput}
                 className="inline-flex items-center gap-1.5 rounded-full border border-cream/20 px-3 py-1.5 text-xs font-bold text-cream/85 transition-colors hover:border-gold-light hover:text-gold-light disabled:opacity-40"
               >
                 {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -319,34 +404,57 @@ export function PracticePanel() {
             </div>
 
             <div className="mt-3 flex min-h-[13rem] flex-1 items-center justify-center rounded-2xl border border-cream/10 bg-cream/[0.045] px-4 py-6">
-              {sandboxResult.text ? (
-                <p
-                  lang="tl"
-                  className="bb bb-wrap max-w-full break-words text-center text-[2rem] leading-[2] text-gold-light sm:text-[2.6rem]"
-                >
-                  {sandboxResult.text}
-                </p>
+              {hasSandboxOutput ? (
+                sandboxToBaybayin ? (
+                  <p
+                    lang="tl"
+                    className="bb bb-wrap max-w-full break-words text-center text-[2rem] leading-[2] text-gold-light sm:text-[2.6rem]"
+                  >
+                    {sandboxOutput}
+                  </p>
+                ) : (
+                  <p
+                    lang="tl"
+                    className={cn(
+                      'max-w-full whitespace-pre-wrap break-words font-display text-[1.55rem] leading-[1.45] text-gold-light sm:text-[1.85rem]',
+                      sandboxOutput.length > 64 || sandboxOutput.includes('\n') ? 'w-full text-left' : 'text-center',
+                    )}
+                  >
+                    {sandboxOutput}
+                  </p>
+                )
               ) : (
                 <p className="max-w-xs text-center text-sm leading-relaxed text-cream/45">
-                  Your Baybayin will appear here as you type.
+                  {sandboxToBaybayin
+                    ? 'Your Baybayin will appear here as you type.'
+                    : 'Paste Baybayin script above and its Latin reading will appear here.'}
                 </p>
               )}
             </div>
 
-            {sandboxResult.unsupported.length > 0 && (
-              <p className="mt-3 rounded-xl border border-gold-light/30 bg-gold-light/10 px-3.5 py-2.5 text-xs leading-relaxed text-gold-light">
-                The chart has no glyph for{' '}
-                <span className="font-bold uppercase">{sandboxResult.unsupported.join(', ')}</span>. Those letters were
-                skipped — try rephrasing with the letters shown in the chart.
-              </p>
-            )}
+            {sandboxSkipped.length > 0 &&
+              (sandboxToBaybayin ? (
+                <p className="mt-3 rounded-xl border border-gold-light/30 bg-gold-light/10 px-3.5 py-2.5 text-xs leading-relaxed text-gold-light">
+                  The chart has no glyph for{' '}
+                  <span className="font-bold uppercase">{sandboxSkipped.join(', ')}</span>. Those letters were skipped —
+                  try rephrasing with the letters shown in the chart.
+                </p>
+              ) : (
+                <p className="mt-3 rounded-xl border border-gold-light/30 bg-gold-light/10 px-3.5 py-2.5 text-xs leading-relaxed text-gold-light">
+                  Some marks had no consonant to attach to and were skipped:{' '}
+                  <span className="font-bold">
+                    {sandboxSkipped.map((mark) => SKIPPED_MARK_NAMES[mark] ?? mark).join(', ')}
+                  </span>
+                  . Check that the pasted Baybayin is complete.
+                </p>
+              ))}
           </div>
         </div>
 
         <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-cream/70 p-5 text-sm text-ink-soft sm:grid-cols-3">
           <p>
-            <span className="font-bold text-ink">e / i and o / u</span> share a glyph, so the sandbox always writes the
-            i and u forms.
+            <span className="font-bold text-ink">e / i and o / u</span> share a glyph, so Baybayin output always uses the
+            i and u forms — and reading Baybayin back gives those same forms.
           </p>
           <p>
             <span className="font-bold text-ink">D and R are separate</span> in the modern chart, so “araw” uses its own
@@ -354,7 +462,7 @@ export function PracticePanel() {
           </p>
           <p>
             <span className="font-bold text-ink">Hyphens keep syllable groups apart</span>: pag-ibig becomes pag + ibig,
-            each with its own final consonant.
+            each with its own final consonant. The hyphen itself is not kept, so reading it back gives “pagibig”.
           </p>
         </div>
       </div>
