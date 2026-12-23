@@ -15,13 +15,15 @@ import {
   CUSTOM_DEFAULT_SEC,
   CUSTOM_MAX_SEC,
   CUSTOM_MIN_SEC,
+  LANGUAGE_META,
   MODES,
-  MODE_META,
   NO_TIMER_LIVES,
   TIMER_BY_KEY,
   TIMER_META,
+  modeMeta,
   timerLabel,
   type GameConfig,
+  type Language,
   type Mode,
   type TimerKey,
 } from '../../lib/gameConfig'
@@ -29,6 +31,7 @@ import { cn, formatDurationLabel } from '../../lib/utils'
 import { PlayHeader, type PlayStep } from '../layout/PlayHeader'
 import { Bb } from '../ui/BaybayinText'
 import { Button } from '../ui/Button'
+import { LanguageSwitch } from '../ui/LanguageSwitch'
 
 interface SetupScreenProps {
   initial: Partial<GameConfig> | null
@@ -43,12 +46,12 @@ const INSTRUCTIONS = [
   {
     icon: BookOpen,
     title: 'Read the Baybayin',
-    body: 'Each prompt is a Tagalog word, phrase, sentence or paragraph written in Baybayin. Read it glyph by glyph, sounding out every syllable.',
+    body: 'Each prompt is a Tagalog or English word, phrase, sentence or paragraph written in Baybayin. Read it glyph by glyph, sounding out every syllable.',
   },
   {
     icon: CornerDownLeft,
     title: 'Type the reading, then press Enter',
-    body: 'Translate the prompt into Tagalog using Latin letters. Capitalisation and punctuation are ignored, and e/i and o/u are accepted either way — but D and R are graded separately.',
+    body: 'Translate the prompt into Tagalog or English using Latin letters. Capitalisation and punctuation are ignored. Every vowel is graded strictly — e is never accepted for i, and o is never accepted for u — and D and R are separate too.',
   },
   {
     icon: Target,
@@ -73,6 +76,7 @@ function splitDuration(total: number): { minutes: string; seconds: string } {
 }
 
 export function SetupScreen({ initial, onStart }: SetupScreenProps) {
+  const [language, setLanguage] = useState<Language>(initial?.language ?? 'tagalog')
   const [mode, setMode] = useState<Mode | null>(initial?.mode ?? null)
   const [timerKey, setTimerKey] = useState<TimerKey | null>(initial?.timerKey ?? null)
   const [step, setStep] = useState<Step>(() => stepFor(initial))
@@ -138,7 +142,7 @@ export function SetupScreen({ initial, onStart }: SetupScreenProps) {
 
   function handleStart() {
     if (!canStart || !mode || !timerKey) return
-    onStart({ mode, timerKey, durationSec })
+    onStart({ language, mode, timerKey, durationSec })
   }
 
   return (
@@ -246,12 +250,23 @@ export function SetupScreen({ initial, onStart }: SetupScreenProps) {
                 Play Mode
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-soft sm:text-base">
-                What will you read? Pick the size of text for this round.
+                What will you read? Pick a vocabulary language and the size of text for this round.
               </p>
 
-              <div role="radiogroup" aria-labelledby="play-step-heading" className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="mt-6 flex flex-col gap-3 rounded-2xl border-2 border-ink/10 bg-parchment/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-bold text-ink">Vocabulary language</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+                    {LANGUAGE_META[language].description} English rounds are saved in a separate record book from
+                    Tagalog.
+                  </p>
+                </div>
+                <LanguageSwitch value={language} onChange={setLanguage} className="self-start sm:self-auto" />
+              </div>
+
+              <div role="radiogroup" aria-labelledby="play-step-heading" className="mt-4 grid gap-4 sm:grid-cols-2">
                 {MODES.map((key, index) => {
-                  const meta = MODE_META[key]
+                  const meta = modeMeta(language, key)
                   const selected = mode === key
                   return (
                     <button
@@ -511,13 +526,19 @@ export function SetupScreen({ initial, onStart }: SetupScreenProps) {
               {/* Round summary */}
               <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
                 <span className="eyebrow mr-1 text-[0.66rem] text-ink-muted">Your round</span>
+                <span className="rounded-full border border-ink bg-gold-pale px-3 py-1.5 text-xs font-bold text-ink">
+                  {LANGUAGE_META[language].label}
+                </span>
+                <span aria-hidden="true" className="text-ink-muted">
+                  ×
+                </span>
                 <span
                   className={cn(
                     'rounded-full border px-3 py-1.5 text-xs font-bold',
                     mode ? 'border-ink bg-cream text-ink' : 'border-dashed border-line text-ink-muted',
                   )}
                 >
-                  {mode ? MODE_META[mode].label : 'Mode not chosen'}
+                  {mode ? modeMeta(language, mode).label : 'Mode not chosen'}
                 </span>
                 <span aria-hidden="true" className="text-ink-muted">
                   ×

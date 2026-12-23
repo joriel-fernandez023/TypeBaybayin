@@ -1,14 +1,36 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, Gauge, Heart, ListChecks, Target, Timer } from 'lucide-react'
 import { useRecords } from '../../hooks/useRecords'
-import { MODES, MODE_META, TIMER_META, timerLabel, type Mode, type TimerKey } from '../../lib/gameConfig'
+import { toBaybayin } from '../../lib/baybayin'
+import {
+  LANGUAGE_META,
+  MODES,
+  TIMER_META,
+  modeMeta,
+  timerLabel,
+  type Language,
+  type Mode,
+  type TimerKey,
+} from '../../lib/gameConfig'
 import { bucketBest, type Attempt } from '../../lib/records'
 import { cn, formatDate, formatPercent } from '../../lib/utils'
 import { ButtonLink } from '../ui/Button'
+import { LanguageSwitch } from '../ui/LanguageSwitch'
 
 interface RecordsExplorerProps {
   /** Home-page preview shows a shorter list of attempts. */
   compact?: boolean
+  language: Language
+  onLanguageChange: (language: Language) => void
+  /** Hide the built-in switch when the parent already renders one. */
+  showSwitch?: boolean
+}
+
+const TAB_GLYPHS: Record<Mode, string> = {
+  words: toBaybayin('ba'),
+  phrases: toBaybayin('ka'),
+  sentences: toBaybayin('sa'),
+  paragraphs: toBaybayin('ma'),
 }
 
 function bucketHeadline(timer: TimerKey, attempts: readonly Attempt[]) {
@@ -27,19 +49,37 @@ function bucketHeadline(timer: TimerKey, attempts: readonly Attempt[]) {
   }
 }
 
-export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
+export function RecordsExplorer({
+  compact = false,
+  language,
+  onLanguageChange,
+  showSwitch = true,
+}: RecordsExplorerProps) {
   const book = useRecords()
+  const languageBook = book[language]
   const [mode, setMode] = useState<Mode>('words')
   const [openTimer, setOpenTimer] = useState<TimerKey | null>(null)
 
-  const openAttempts = openTimer ? book[mode][openTimer] : []
+  const openAttempts = openTimer ? languageBook[mode][openTimer] : []
   const visibleAttempts = compact ? openAttempts.slice(0, 4) : openAttempts.slice(0, 10)
-  const modeMeta = MODE_META[mode]
+  const meta = modeMeta(language, mode)
+  const languageLabel = LANGUAGE_META[language].label
 
   return (
     <div>
+      {/* Language filter */}
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-bold text-ink">
+          {languageLabel} records
+          <span className="ml-2 font-normal text-ink-muted">kept separately from the other language</span>
+        </p>
+        {showSwitch && (
+          <LanguageSwitch value={language} onChange={onLanguageChange} label="Records language" className="self-start" />
+        )}
+      </div>
+
       {/* Mode filter */}
-      <div role="tablist" aria-label="Game mode" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="tablist" aria-label={`${languageLabel} game mode`} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MODES.map((key) => {
           const active = key === mode
           return (
@@ -59,23 +99,23 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
                   : 'border-line bg-cream text-ink-soft hover:border-ink hover:text-ink',
               )}
             >
-              <span className="hidden text-base sm:inline" aria-hidden="true">
-                {key === 'words' ? 'ᜊ' : key === 'phrases' ? 'ᜃ' : key === 'sentences' ? 'ᜐ' : 'ᜋ'}
+              <span className="bb hidden text-base sm:inline" aria-hidden="true">
+                {TAB_GLYPHS[key]}
               </span>
-              {MODE_META[key].label}
+              {modeMeta(language, key).label}
             </button>
           )
         })}
       </div>
 
       <p className="mt-3 text-sm text-ink-soft">
-        <span className="font-semibold text-ink">{modeMeta.label}:</span> {modeMeta.blurb}
+        <span className="font-semibold text-ink">{meta.label}:</span> {meta.blurb}
       </p>
 
       {/* Timer record cards */}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {TIMER_META.map((timer) => {
-          const attempts = book[mode][timer.key]
+          const attempts = languageBook[mode][timer.key]
           const headline = bucketHeadline(timer.key, attempts)
           const selected = openTimer === timer.key
           return (
@@ -138,7 +178,7 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="font-display text-xl font-semibold tracking-tight text-ink">
-                {modeMeta.label} · {timerLabel(openTimer, null)}
+                {meta.label} · {timerLabel(openTimer, null)}
               </h3>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {openAttempts.length === 0
@@ -148,7 +188,12 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
                     }, newest first.`}
               </p>
             </div>
-            <ButtonLink to={`/play?mode=${mode}&timer=${openTimer}`} size="sm" variant="dark" className="self-start sm:self-auto">
+            <ButtonLink
+              to={`/play?lang=${language}&mode=${mode}&timer=${openTimer}`}
+              size="sm"
+              variant="dark"
+              className="self-start sm:self-auto"
+            >
               Play this mode
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </ButtonLink>
@@ -157,7 +202,8 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
           {openAttempts.length === 0 ? (
             <div className="mt-5 flex items-center gap-3 rounded-2xl border border-dashed border-line bg-parchment/60 px-4 py-4 text-sm text-ink-soft">
               <ListChecks className="h-5 w-5 shrink-0 text-gold-deep" aria-hidden="true" />
-              Finish a round with this mode and time limit to see its accuracy, speed and attempt history here.
+              Finish a {languageLabel} round with this mode and time limit to see its accuracy, speed and attempt
+              history here.
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-line/70">
@@ -175,7 +221,9 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
                         </span>
                       )}
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-muted">{formatDate(attempt.date)}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {LANGUAGE_META[attempt.language].label} · {formatDate(attempt.date)}
+                    </p>
                   </div>
                   <div>
                     <p className="text-[0.65rem] font-bold uppercase tracking-wider text-ink-muted">Accuracy</p>
@@ -219,7 +267,8 @@ export function RecordsExplorer({ compact = false }: RecordsExplorerProps) {
       {!openTimer && (
         <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
           <Target className="h-4 w-4 text-gold-deep" aria-hidden="true" />
-          Select a timer card to see its saved attempts. Every mode keeps its own record for each time limit.
+          Select a timer card to see its saved {languageLabel} attempts. Every mode keeps its own record for each time
+          limit.
         </p>
       )}
     </div>

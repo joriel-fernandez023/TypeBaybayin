@@ -4,9 +4,16 @@ import { RecordsExplorer, StatPill } from '../components/records/RecordsExplorer
 import { RecordsHeader } from '../components/layout/RecordsHeader'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { LanguageSwitch } from '../components/ui/LanguageSwitch'
 import { useRecords } from '../hooks/useRecords'
-import { MODE_META, NO_TIMER_LIVES, timerLabel } from '../lib/gameConfig'
-import { allAttempts, clearRecords, type Attempt } from '../lib/records'
+import {
+  LANGUAGE_META,
+  NO_TIMER_LIVES,
+  modeMeta,
+  timerLabel,
+  type Language,
+} from '../lib/gameConfig'
+import { allAttempts, clearRecords, totalAttempts, type Attempt } from '../lib/records'
 import { formatDate, formatPercent } from '../lib/utils'
 
 const ATTEMPTS_PAGE = 20
@@ -21,11 +28,15 @@ function compareBest(a: Attempt, b: Attempt): number {
 
 export function RecordsPage() {
   const book = useRecords()
+  const [language, setLanguage] = useState<Language>('tagalog')
   const [confirmClear, setConfirmClear] = useState(false)
   const [visibleCount, setVisibleCount] = useState(ATTEMPTS_PAGE)
 
-  const attempts = allAttempts(book)
+  const languageLabel = LANGUAGE_META[language].label
+  const languageBook = book[language]
+  const attempts = allAttempts(languageBook)
   const total = attempts.length
+  const grandTotal = totalAttempts(book)
   const visibleAttempts = attempts.slice(0, visibleCount)
 
   let bestAccuracy: number | null = null
@@ -43,20 +54,34 @@ export function RecordsPage() {
 
   return (
     <>
-      <RecordsHeader total={total} onClear={() => setConfirmClear(true)} />
+      <RecordsHeader total={grandTotal} onClear={() => setConfirmClear(true)} />
 
       {/* Page header */}
       <section className="relative overflow-hidden border-b border-line bg-parchment-deep/70">
         <div aria-hidden="true" className="weave absolute inset-0 opacity-70" />
-        <div className="relative mx-auto max-w-7xl px-5 pb-9 pt-10 sm:px-8 sm:pb-10 sm:pt-14">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-5 px-5 pb-9 pt-10 sm:px-8 sm:pb-10 sm:pt-14 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <h1 className="font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink text-balance sm:text-5xl">
               <em className="italic text-gold-deep">Records</em>
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-soft sm:text-[1.05rem]">
-              Every finished round, saved in this browser and grouped by play mode and time limit. Clearing site data
-              or switching devices starts a fresh book.
+              Every finished round, saved in this browser and grouped by play mode and time limit. Tagalog and English
+              rounds are kept in separate books — use the switch to view one language at a time. Clearing site data or
+              switching devices starts a fresh book.
             </p>
+          </div>
+          <div className="flex flex-col gap-2 self-start lg:self-auto">
+            <span className="text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-muted">
+              Viewing records for
+            </span>
+            <LanguageSwitch
+              value={language}
+              onChange={(next) => {
+                setLanguage(next)
+                setVisibleCount(ATTEMPTS_PAGE)
+              }}
+              label="Records language"
+            />
           </div>
         </div>
       </section>
@@ -77,11 +102,14 @@ export function RecordsPage() {
                 <Trophy className="h-6 w-6 shrink-0 text-gold-deep" aria-hidden="true" />
                 Best Record
               </h2>
-              <p className="mt-1 text-sm text-ink-soft">Your strongest numbers across every mode and time limit.</p>
+              <p className="mt-1 text-sm text-ink-soft">
+                Your strongest {languageLabel} numbers across every mode and time limit.
+              </p>
             </div>
             {lastPlayed !== null && (
               <p className="text-sm text-ink-soft">
-                Last played <span className="font-bold text-ink">{formatDate(lastPlayed)}</span>
+                Last {languageLabel} round{' '}
+                <span className="font-bold text-ink">{formatDate(lastPlayed)}</span>
               </p>
             )}
           </div>
@@ -89,12 +117,12 @@ export function RecordsPage() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatPill
               icon={Target}
-              label="Best accuracy overall"
+              label={`${languageLabel} best accuracy`}
               value={bestAccuracy === null ? '—' : formatPercent(bestAccuracy)}
             />
             <StatPill
               icon={Gauge}
-              label="Best speed overall"
+              label={`${languageLabel} best speed`}
               value={bestWps === null ? '—' : `${bestWps.toFixed(2)} WPS`}
             />
             <StatPill
@@ -102,7 +130,7 @@ export function RecordsPage() {
               label="Most words in a round"
               value={mostWords === null ? '—' : String(mostWords)}
             />
-            <StatPill icon={Trophy} label="Rounds recorded" value={String(total)} />
+            <StatPill icon={Trophy} label={`${languageLabel} rounds recorded`} value={String(total)} />
           </div>
 
           {bestRound ? (
@@ -110,11 +138,13 @@ export function RecordsPage() {
               <div className="min-w-0">
                 <p className="eyebrow text-gold-light">Top round · highest accuracy</p>
                 <p className="mt-2 font-display text-xl font-semibold leading-tight sm:text-2xl">
-                  {MODE_META[bestRound.mode].label}
+                  {modeMeta(bestRound.language, bestRound.mode).label}
                   <span className="text-cream/55"> · </span>
                   {timerLabel(bestRound.timerKey, bestRound.durationSec)}
                 </p>
-                <p className="mt-1 text-sm text-cream/65">{formatDate(bestRound.date)}</p>
+                <p className="mt-1 text-sm text-cream/65">
+                  {LANGUAGE_META[bestRound.language].label} · {formatDate(bestRound.date)}
+                </p>
               </div>
               <dl className="grid shrink-0 grid-cols-3 gap-5 border-t border-cream/15 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
                 <div>
@@ -141,13 +171,13 @@ export function RecordsPage() {
           ) : (
             <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-dashed border-line bg-parchment/60 px-5 py-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-display text-xl font-semibold text-ink">No best record yet.</p>
+                <p className="font-display text-xl font-semibold text-ink">No {languageLabel} best record yet.</p>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                  Finish your first round and your best accuracy, speed and word count will appear here.
+                  Finish your first {languageLabel} round and your best accuracy, speed and word count will appear here.
                 </p>
               </div>
-              <ButtonLink to="/play" size="md" className="self-start sm:self-auto">
-                Play
+              <ButtonLink to={`/play?lang=${language}`} size="md" className="self-start sm:self-auto">
+                Play {languageLabel}
               </ButtonLink>
             </div>
           )}
@@ -166,10 +196,15 @@ export function RecordsPage() {
             Record by Mode and Time Limit
           </h2>
           <p className="mt-1 text-sm text-ink-soft">
-            Choose a mode, then open any timer card to see its saved attempts.
+            Choose {language === 'english' ? 'an' : 'a'} {languageLabel} mode, then open any timer card to see its
+            saved attempts.
           </p>
           <div className="mt-6">
-            <RecordsExplorer />
+            <RecordsExplorer
+              language={language}
+              onLanguageChange={setLanguage}
+              showSwitch={false}
+            />
           </div>
         </section>
 
@@ -185,30 +220,32 @@ export function RecordsPage() {
                 id="attempts-heading"
                 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
               >
-                Attempts
+                {languageLabel} Attempts
               </h2>
               <p className="mt-1 text-sm text-ink-soft">
                 {total === 0
-                  ? 'No rounds yet — your finished rounds will appear here.'
+                  ? `No ${languageLabel} rounds yet — your finished rounds will appear here.`
                   : total === 1
-                    ? '1 saved round, newest first.'
-                    : `All ${total} saved rounds, newest first.`}
+                    ? `1 saved ${languageLabel} round, newest first.`
+                    : `All ${total} saved ${languageLabel} rounds, newest first.`}
               </p>
             </div>
-            <ButtonLink to="/play" size="sm" variant="dark">
-              Play
+            <ButtonLink to={`/play?lang=${language}`} size="sm" variant="dark">
+              Play {languageLabel}
             </ButtonLink>
           </div>
 
           {visibleAttempts.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed border-line bg-parchment/60 px-5 py-8 text-center">
-              <p className="font-display text-xl font-semibold text-ink">Your record book is empty… for now.</p>
-              <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-ink-soft">
-                Pick a mode and a time limit on the Play page. Every completed round — timed or five-lives — is saved here
-                automatically.
+              <p className="font-display text-xl font-semibold text-ink">
+                No {languageLabel} record yet… for now.
               </p>
-              <ButtonLink to="/play" size="md" className="mt-5">
-                Start your first round
+              <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-ink-soft">
+                Pick a mode and a time limit on the Play page. Every completed {languageLabel} round — timed or
+                five-lives — is saved here automatically, separate from the other language.
+              </p>
+              <ButtonLink to={`/play?lang=${language}`} size="md" className="mt-5">
+                Start your first {languageLabel} round
               </ButtonLink>
             </div>
           ) : (
@@ -222,12 +259,17 @@ export function RecordsPage() {
                     <div className="col-span-2 sm:col-span-1">
                       <p className="text-sm font-bold text-ink">
                         <span className="tabular mr-1.5 font-semibold text-ink-muted">#{total - index}</span>
-                        {MODE_META[attempt.mode].label}
+                        {modeMeta(attempt.language, attempt.mode).label}
                         <span className="ml-1.5 font-semibold text-ink-soft">
                           · {timerLabel(attempt.timerKey, attempt.durationSec)}
                         </span>
                       </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">{formatDate(attempt.date)}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                        <span className="rounded-full bg-gold-pale px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-gold-deep">
+                          {LANGUAGE_META[attempt.language].label}
+                        </span>
+                        {formatDate(attempt.date)}
+                      </p>
                     </div>
                     <div>
                       <p className="text-[0.64rem] font-bold uppercase tracking-wider text-ink-muted">Accuracy</p>
@@ -280,15 +322,16 @@ export function RecordsPage() {
 
         <p className="text-center text-xs leading-relaxed text-ink-muted">
           Records live in this browser&apos;s local storage under the key{' '}
-          <code className="rounded bg-cream px-1.5 py-0.5 font-bold text-ink-soft">typebaybayin.records.v1</code>. Each
-          mode keeps up to 20 attempts per time limit.
+          <code className="rounded bg-cream px-1.5 py-0.5 font-bold text-ink-soft">typebaybayin.records.v2</code>, with
+          separate Tagalog and English books. Earlier v1 records were moved into the Tagalog book. Each mode keeps up to
+          20 attempts per time limit.
         </p>
       </div>
 
       <ConfirmDialog
         open={confirmClear}
         title="Clear all local records?"
-        description="This permanently removes every saved attempt for all four modes and five time limits from this browser. Lesson progress and practice history are not affected. This cannot be undone."
+        description="This permanently removes every saved Tagalog and English attempt for all four modes and five time limits from this browser. Lesson progress and practice history are not affected. This cannot be undone."
         confirmLabel="Clear everything"
         cancelLabel="Keep my records"
         tone="danger"

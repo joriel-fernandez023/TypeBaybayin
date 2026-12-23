@@ -1,9 +1,18 @@
 @import "tailwindcss";
 
+/* Custom Modern Baybayin font: one precomposed glyph per syllable in the Private Use Area. */
+@font-face {
+  font-family: "Modern Baybayin";
+  src: url("./assets/ModernBaybayin.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --font-baybayin: "Noto Sans Tagalog", "Segoe UI Historic", "Noto Sans Tagalog Fallback", sans-serif;
+  --font-baybayin: "Modern Baybayin", "Noto Sans Tagalog", "Segoe UI Historic", "Noto Sans Tagalog Fallback", sans-serif;
 
   --color-parchment: #f5eedd;
   --color-parchment-deep: #ebe0c8;

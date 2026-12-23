@@ -1,5 +1,5 @@
-import { ArrowRight, LayoutGrid, PenLine, ScrollText, Sparkles } from 'lucide-react'
-import { CHART_ROWS } from '../../data/chart'
+import { ArrowRight, Languages, LayoutGrid, PenLine, ScrollText } from 'lucide-react'
+import { CHART_ROWS, INDEPENDENT_VOWEL_CELLS } from '../../data/chart'
 import { LESSONS } from '../../data/lessons'
 import { Bb } from '../ui/BaybayinText'
 import { ButtonLink } from '../ui/Button'
@@ -17,8 +17,8 @@ const TOPICS = [
   {
     number: '02',
     icon: LayoutGrid,
-    title: 'The chart: 18 characters',
-    body: 'Three vowels and fifteen consonants, including the modern RA glyph. Study every row of the chart and click any glyph to see how it is built.',
+    title: 'The chart: 28 letters',
+    body: 'Five distinct vowels and twenty-three consonants from Ba to Za, each consonant with six forms. Tap any glyph in the interactive chart to see how it is built.',
     lessonId: 'the-chart',
     sample: 'baybayin',
   },
@@ -26,17 +26,17 @@ const TOPICS = [
     number: '03',
     icon: PenLine,
     title: 'The writing rules',
-    body: 'The built-in a, kudlit above and below, krus-kudlit for final consonants, the modern R, and independent vowels — each with worked examples.',
+    body: 'The built-in a, four distinct vowel marks, the x-shaped kudlit for final consonants, the modern R, and independent vowels — each with worked examples.',
     lessonId: 'kudlit',
     sample: 'bundok',
   },
   {
     number: '04',
-    icon: Sparkles,
-    title: 'Reading & practice',
-    body: 'Blend syllables into words, phrases and sentences, then sharpen your eye in untimed practice mode with instant feedback.',
-    lessonId: 'reading',
-    sample: 'salamat',
+    icon: Languages,
+    title: 'New letters & English',
+    body: 'Write C, F, J, Ñ, Q, V, X and Z, spell English words letter by letter, and read whole sentences in either Tagalog or English.',
+    lessonId: 'new-letters-english',
+    sample: 'zebra',
   },
 ]
 
@@ -55,7 +55,7 @@ export function LessonIntro() {
                 Start with the basics of <em className="italic text-gold-deep">Baybayin writing</em>
               </>
             }
-            description="Eight short, friendly lessons explain what the script is and how its writing system works. Learn the three vowels and fifteen consonants, the rules behind every kudlit and krus-kudlit, the modern R, and how to read whole sentences — then head to the lesson page to study and practise."
+            description="Nine short, friendly lessons explain what the script is and how its writing system works. Learn the five vowels and twenty-three consonants, the four distinct vowel marks, the x-shaped vowel killer, the modern R, and how to spell Tagalog and English words — then head to the lesson page to study and practise."
           />
           <ButtonLink to="/lessons" size="lg" variant="dark" className="self-start">
             Lessons
@@ -93,14 +93,16 @@ export function LessonIntro() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-cream/80 px-5 py-4">
-          <p className="eyebrow mr-1 shrink-0 text-[0.66rem] text-ink-muted">Basic forms</p>
-          {baseRow.lead && (
-            <span className="inline-flex items-baseline gap-1.5">
-              <Bb raw={baseRow.lead.glyph} className="text-2xl leading-none text-ink" />
-              <span className="text-xs font-bold text-ink-muted">{baseRow.lead.latin}</span>
+          <p className="eyebrow mr-1 shrink-0 text-[0.66rem] text-ink-muted">Independent vowels</p>
+          {INDEPENDENT_VOWEL_CELLS.map((cell) => (
+            <span key={cell.id} className="inline-flex items-baseline gap-1.5">
+              <Bb raw={cell.glyph} className="text-2xl leading-none text-ink" />
+              <span className="text-xs font-bold text-ink-muted">{cell.latin}</span>
             </span>
-          )}
-          {baseRow.consonants.map((cell) => (
+          ))}
+          <span className="h-5 w-px bg-line" aria-hidden="true" />
+          <p className="eyebrow mr-1 shrink-0 text-[0.66rem] text-ink-muted">Ba row</p>
+          {baseRow.cells.map((cell) => (
             <span key={cell.id} className="inline-flex items-baseline gap-1.5">
               <Bb raw={cell.glyph} className="text-2xl leading-none text-ink" />
               <span className="text-xs font-bold text-ink-muted">{cell.latin}</span>

@@ -1,32 +1,32 @@
 /**
- * Baybayin Unicode constants (Tagalog block, U+1700–U+171F).
- * The writing rules follow the chart used across the site:
- *  - every consonant glyph carries the inherent vowel "a"
- *  - a kudlit above the glyph changes the vowel to e/i
- *  - a kudlit below the glyph changes the vowel to o/u
- *  - a krus-kudlit (virama) below the glyph cancels the vowel
- *  - vowels that begin a syllable use the independent vowel glyphs
- *  - modern Baybayin gives R its own glyph (U+170D), keeping D and R distinct
+ * Modern Baybayin script core.
+ *
+ * The app ships a custom "Modern Baybayin" font in which every syllable is a
+ * single precomposed glyph in the Private Use Area (U+E000–U+E0FF):
+ *  - U+E000–U+E004: independent vowels A, E, I, O, U (each distinct)
+ *  - U+E010–U+E09D: 23 consonants in chart order × 6 forms
+ *    (a, e, i, o, u, final consonant)
+ *
+ * A consonant glyph already carries the inherent vowel "a". Four distinct
+ * kudlit marks change that vowel: a bar above for E, a ring above for I, a
+ * ring below for O and a bar below for U. A small x-shaped kudlit below
+ * cancels the vowel and marks a final consonant.
+ *
+ * e/i and o/u are never interchangeable, and D/R are graded strictly.
+ * Pasting legacy Unicode Baybayin (U+1700–U+1715, plus krus-kudlit U+1714 and
+ * pamudpod U+1715) still decodes; its shared marks read as i and u.
  */
 export const BB = {
-  A: '\u1700',
-  I: '\u1701',
-  U: '\u1702',
-  KA: '\u1703',
-  GA: '\u1704',
-  NGA: '\u1705',
-  TA: '\u1706',
-  DA: '\u1707',
-  NA: '\u1708',
-  PA: '\u1709',
-  BA: '\u170A',
-  MA: '\u170B',
-  YA: '\u170C',
-  RA: '\u170D',
-  LA: '\u170E',
-  WA: '\u170F',
-  SA: '\u1710',
-  HA: '\u1711',
+  // Independent vowels (Modern Baybayin PUA)
+  A: '\uE000',
+  E: '\uE001',
+  I: '\uE002',
+  O: '\uE003',
+  U: '\uE004',
+  // Legacy Unicode Baybayin (used only for decoding pasted text)
+  LEGACY_A: '\u1700',
+  LEGACY_I: '\u1701',
+  LEGACY_U: '\u1702',
   VOWEL_I: '\u1712',
   VOWEL_U: '\u1713',
   VIRAMA: '\u1714',
@@ -35,45 +35,91 @@ export const BB = {
   PERIOD: '\u1736',
 } as const
 
-const CONSONANT_GLYPHS: Record<string, string> = {
-  b: BB.BA,
-  k: BB.KA,
-  d: BB.DA,
-  g: BB.GA,
-  h: BB.HA,
-  l: BB.LA,
-  m: BB.MA,
-  n: BB.NA,
-  ng: BB.NGA,
-  p: BB.PA,
-  s: BB.SA,
-  t: BB.TA,
-  w: BB.WA,
-  y: BB.YA,
-  // Modern Baybayin adds a dedicated R glyph so D and R are distinguishable.
-  r: BB.RA,
-}
+/** Consonants in the exact order of the Modern Baybayin chart. */
+export const CONSONANT_ORDER = [
+  'b',
+  'c',
+  'd',
+  'f',
+  'g',
+  'h',
+  'j',
+  'k',
+  'l',
+  'm',
+  'n',
+  'ñ',
+  'ng',
+  'p',
+  'q',
+  'r',
+  's',
+  't',
+  'v',
+  'w',
+  'x',
+  'y',
+  'z',
+] as const
+export type ConsonantKey = (typeof CONSONANT_ORDER)[number]
 
-const VOWEL_GLYPHS: Record<string, string> = {
+export const VOWEL_FORMS = ['a', 'e', 'i', 'o', 'u'] as const
+export type VowelForm = (typeof VOWEL_FORMS)[number]
+
+export const SYLLABLE_FORMS = ['a', 'e', 'i', 'o', 'u', 'final'] as const
+export type SyllableForm = (typeof SYLLABLE_FORMS)[number]
+
+export const INDEPENDENT_VOWEL_GLYPHS: Record<VowelForm, string> = {
   a: BB.A,
-  e: BB.I,
+  e: BB.E,
   i: BB.I,
-  o: BB.U,
+  o: BB.O,
   u: BB.U,
 }
 
-const VOWEL_SIGNS: Record<string, string> = {
-  a: '',
-  e: BB.VOWEL_I,
-  i: BB.VOWEL_I,
-  o: BB.VOWEL_U,
-  u: BB.VOWEL_U,
+const CONSONANT_INDEX: Record<ConsonantKey, number> = Object.fromEntries(
+  CONSONANT_ORDER.map((key, index) => [key, index]),
+) as Record<ConsonantKey, number>
+
+/** PUA code point for one consonant form. */
+export function consonantCodePoint(key: ConsonantKey, form: SyllableForm): number {
+  return 0xe010 + CONSONANT_INDEX[key] * SYLLABLE_FORMS.length + SYLLABLE_FORMS.indexOf(form)
 }
 
-const UNSUPPORTED_LETTER = /[cfjñqvxz]/i
-const UNSUPPORTED_LETTER_GLOBAL = /[cfjñqvxz]/gi
+/** The precomposed glyph for a consonant syllable (or final consonant). */
+export function consonantGlyph(key: ConsonantKey, form: SyllableForm): string {
+  return String.fromCodePoint(consonantCodePoint(key, form))
+}
 
-type Token = { type: 'consonant' | 'vowel'; value: string }
+/** PUA code point for an independent vowel. */
+export function vowelCodePoint(vowel: VowelForm): number {
+  return 0xe000 + VOWEL_FORMS.indexOf(vowel)
+}
+
+/** Human-readable code point label, e.g. "U+E010". */
+export function codePointLabel(codePoint: number): string {
+  return `U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}`
+}
+
+/** Reading of a consonant syllable: ba, be, bi, bo, bu, or final b. */
+export function syllableReading(key: ConsonantKey, form: SyllableForm): string {
+  return form === 'final' ? key : `${key}${form}`
+}
+
+/** Complete PUA glyph → Latin reading table. */
+export const PUA_READINGS: Record<string, string> = (() => {
+  const table: Record<string, string> = {}
+  for (const vowel of VOWEL_FORMS) table[INDEPENDENT_VOWEL_GLYPHS[vowel]] = vowel
+  for (const key of CONSONANT_ORDER) {
+    for (const form of SYLLABLE_FORMS) table[consonantGlyph(key, form)] = syllableReading(key, form)
+  }
+  return table
+})()
+
+const CONSONANTS = new Set<string>(CONSONANT_ORDER)
+const VOWELS = new Set<string>(VOWEL_FORMS)
+
+type Token = { type: 'consonant'; value: ConsonantKey } | { type: 'vowel'; value: VowelForm }
 
 function tokenize(word: string): Token[] {
   const tokens: Token[] = []
@@ -84,10 +130,12 @@ function tokenize(word: string): Token[] {
       i++
       continue
     }
-    if (CONSONANT_GLYPHS[ch]) {
-      tokens.push({ type: 'consonant', value: ch })
-    } else if (VOWEL_GLYPHS[ch]) {
-      tokens.push({ type: 'vowel', value: ch })
+    if (ch === 'ñ') {
+      tokens.push({ type: 'consonant', value: 'ñ' })
+    } else if (CONSONANTS.has(ch)) {
+      tokens.push({ type: 'consonant', value: ch as ConsonantKey })
+    } else if (VOWELS.has(ch)) {
+      tokens.push({ type: 'vowel', value: ch as VowelForm })
     }
   }
   return tokens
@@ -99,15 +147,15 @@ function encodeWord(word: string): string {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
     if (token.type === 'vowel') {
-      out += VOWEL_GLYPHS[token.value]
+      out += INDEPENDENT_VOWEL_GLYPHS[token.value]
       continue
     }
     const next = tokens[i + 1]
     if (next && next.type === 'vowel') {
-      out += CONSONANT_GLYPHS[token.value] + VOWEL_SIGNS[next.value]
+      out += consonantGlyph(token.value, next.value)
       i++
     } else {
-      out += CONSONANT_GLYPHS[token.value] + BB.VIRAMA
+      out += consonantGlyph(token.value, 'final')
     }
   }
   return out
@@ -118,15 +166,26 @@ export interface EncodeResult {
   unsupported: string[]
 }
 
+/** Finds Latin letters outside the 28-letter Modern Baybayin alphabet (A–Z + Ñ). */
+function findUnsupported(input: string): string[] {
+  const unsupported = new Set<string>()
+  for (const ch of Array.from(input.toLowerCase().normalize('NFC'))) {
+    if (/\p{L}/u.test(ch) && !/[a-zñ]/.test(ch)) unsupported.add(ch)
+  }
+  return Array.from(unsupported)
+}
+
 /**
- * Converts Tagalog written in the Latin alphabet into Baybayin Unicode text.
- * Hyphens split a word into syllable groups (pag-ibig -> pag + ibig) so that
- * prefixes such as pag-, nag- and mag- keep their final consonant.
+ * Converts Tagalog or English written in Latin letters into Modern Baybayin
+ * PUA text. Every word is written syllable by syllable; English words are
+ * simply spelled letter by letter through the same abugida rules. Hyphens
+ * keep word parts separate (pag-ibig -> pag + ibig) so a final consonant is
+ * not swallowed by the next vowel.
  */
 export function encodeBaybayin(input: string): EncodeResult {
-  const lowered = input.toLowerCase()
-  const unsupported = Array.from(new Set(lowered.match(UNSUPPORTED_LETTER_GLOBAL) ?? []))
-  const cleaned = lowered.replace(/[^a-z\s-]/g, ' ')
+  const lowered = input.toLowerCase().normalize('NFC')
+  const unsupported = findUnsupported(lowered)
+  const cleaned = lowered.replace(/[^a-zñ\s-]/g, ' ')
   const words = cleaned
     .split(/\s+/)
     .map((word) => word.replace(/^-+|-+$/g, ''))
@@ -147,36 +206,40 @@ export function toBaybayin(input: string): string {
   return encodeBaybayin(input).text
 }
 
-/** True when the text uses letters that the chart cannot represent. */
+/** True when the text uses letters outside the Modern Baybayin alphabet. */
 export function hasUnsupportedLetters(input: string): boolean {
-  return UNSUPPORTED_LETTER.test(input)
+  return findUnsupported(input).length > 0
 }
 
-const CONSONANT_READINGS: Record<string, string> = {
-  [BB.KA]: 'k',
-  [BB.GA]: 'g',
-  [BB.NGA]: 'ng',
-  [BB.TA]: 't',
-  [BB.DA]: 'd',
-  [BB.NA]: 'n',
-  [BB.PA]: 'p',
-  [BB.BA]: 'b',
-  [BB.MA]: 'm',
-  [BB.YA]: 'y',
-  [BB.RA]: 'r',
-  [BB.LA]: 'l',
-  [BB.WA]: 'w',
-  [BB.SA]: 's',
-  [BB.HA]: 'h',
+/* ------------------------------ decoding ------------------------------ */
+
+const LEGACY_CONSONANT_READINGS: Record<string, string> = {
+  '\u1703': 'k',
+  '\u1704': 'g',
+  '\u1705': 'ng',
+  '\u1706': 't',
+  '\u1707': 'd',
+  '\u1708': 'n',
+  '\u1709': 'p',
+  '\u170A': 'b',
+  '\u170B': 'm',
+  '\u170C': 'y',
+  '\u170D': 'r',
+  '\u170E': 'l',
+  '\u170F': 'w',
+  '\u1710': 's',
+  '\u1711': 'h',
 }
 
-const INDEPENDENT_VOWEL_READINGS: Record<string, string> = {
-  [BB.A]: 'a',
-  [BB.I]: 'i',
-  [BB.U]: 'u',
+const LEGACY_VOWEL_READINGS: Record<string, string> = {
+  [BB.LEGACY_A]: 'a',
+  [BB.LEGACY_I]: 'i',
+  [BB.LEGACY_U]: 'u',
 }
 
-const VOWEL_SIGN_READINGS: Record<string, string> = {
+// Classical Baybayin shared one mark for e/i and one for o/u, so pasted
+// legacy text reads with the i and u forms.
+const LEGACY_VOWEL_SIGN_READINGS: Record<string, string> = {
   [BB.VOWEL_I]: 'i',
   [BB.VOWEL_U]: 'u',
 }
@@ -198,11 +261,11 @@ export interface DecodeResult {
 }
 
 /**
- * Converts Baybayin Unicode text back into a Latin reading, the reverse of
- * encodeBaybayin. Each consonant carries the inherent vowel "a" unless a
- * kudlit changes it to i/u or a krus-kudlit / pamudpod (U+1714 / U+1715)
- * cancels it. Because e/i and o/u share marks, the reading uses the i and u
- * forms. Spaces, line breaks and punctuation pass through unchanged.
+ * Converts Baybayin text back into a Latin reading — the reverse of
+ * encodeBaybayin for this app's Modern Baybayin text, with fallback support
+ * for legacy Unicode Baybayin (U+1700–U+1715). Modern glyphs keep every vowel
+ * and final consonant exact; legacy shared marks read as i and u. Spaces,
+ * line breaks and punctuation pass through unchanged.
  */
 export function decodeBaybayin(input: string): DecodeResult {
   const chars = Array.from(input)
@@ -212,26 +275,32 @@ export function decodeBaybayin(input: string): DecodeResult {
 
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i]
-    const consonant = CONSONANT_READINGS[ch]
-    if (consonant) {
+    const modern = PUA_READINGS[ch]
+    if (modern) {
+      glyphs++
+      text += modern
+      continue
+    }
+    const legacyConsonant = LEGACY_CONSONANT_READINGS[ch]
+    if (legacyConsonant) {
       glyphs++
       const next = chars[i + 1]
-      const vowel = next ? VOWEL_SIGN_READINGS[next] : undefined
+      const vowel = next ? LEGACY_VOWEL_SIGN_READINGS[next] : undefined
       if (vowel) {
-        text += consonant + vowel
+        text += legacyConsonant + vowel
         i++
       } else if (next && VIRAMA_MARKS.has(next)) {
-        text += consonant
+        text += legacyConsonant
         i++
       } else {
-        text += consonant + 'a'
+        text += legacyConsonant + 'a'
       }
       continue
     }
-    const vowel = INDEPENDENT_VOWEL_READINGS[ch]
-    if (vowel) {
+    const legacyVowel = LEGACY_VOWEL_READINGS[ch]
+    if (legacyVowel) {
       glyphs++
-      text += vowel
+      text += legacyVowel
       continue
     }
     const punctuation = PUNCTUATION_READINGS[ch]
@@ -240,8 +309,8 @@ export function decodeBaybayin(input: string): DecodeResult {
       text += punctuation
       continue
     }
-    if (VOWEL_SIGN_READINGS[ch] || VIRAMA_MARKS.has(ch)) {
-      // A kudlit or krus-kudlit with no consonant in front of it has nothing to attach to.
+    if (LEGACY_VOWEL_SIGN_READINGS[ch] || VIRAMA_MARKS.has(ch)) {
+      // A kudlit with no consonant in front of it has nothing to attach to.
       skipped.add(ch)
       continue
     }
@@ -251,53 +320,43 @@ export function decodeBaybayin(input: string): DecodeResult {
   return { text, skipped: Array.from(skipped), glyphs }
 }
 
+/* --------------------------- answers & grading --------------------------- */
+
 /**
  * Normalizes a Latin answer for comparison: lowercase, hyphens removed,
- * punctuation treated as a space, whitespace collapsed.
+ * punctuation treated as a space, whitespace collapsed. Ñ is preserved.
  */
 export function normalizeAnswer(value: string): string {
   return value
     .toLowerCase()
+    .normalize('NFC')
     .replace(/-/g, '')
-    .replace(/[^a-z\s]/g, ' ')
+    .replace(/[^a-zñ\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
 /**
  * For every position in the expected answer, returns the set of characters
- * that are accepted there. Baybayin does not distinguish e/i or o/u, so any
- * reading that produces the same script is accepted. Modern Baybayin does
- * have separate D and R glyphs, so those two are graded strictly.
+ * accepted there. Modern Baybayin writes every vowel and D/R distinctly, so
+ * each position accepts only the exact character.
  */
 export function acceptedChars(expected: string): string[] {
-  const normalized = normalizeAnswer(expected)
-  return Array.from(normalized, (ch) => {
-    switch (ch) {
-      case 'e':
-      case 'i':
-        return 'ei'
-      case 'o':
-      case 'u':
-        return 'ou'
-      default:
-        return ch
-    }
-  })
+  return Array.from(normalizeAnswer(expected))
 }
 
 export function isAcceptedChar(accepted: string[], index: number, ch: string): boolean {
   const set = accepted[index]
-  return set !== undefined && set.includes(ch)
+  return set !== undefined && set === ch
 }
 
-/** Checks a typed answer against the expected Latin reading. */
+/** Checks a typed answer against the expected Latin reading (strict). */
 export function isCorrectAnswer(typed: string, expected: string): boolean {
   const normalized = normalizeAnswer(typed)
   const accepted = acceptedChars(expected)
   if (normalized.length !== accepted.length) return false
   for (let i = 0; i < accepted.length; i++) {
-    if (!accepted[i].includes(normalized[i])) return false
+    if (accepted[i] !== normalized[i]) return false
   }
   return true
 }
@@ -307,18 +366,26 @@ export function countWords(latin: string): number {
   return normalizeAnswer(latin).split(' ').filter(Boolean).length
 }
 
-/** Lowercases input and strips everything except Latin letters and spaces. */
+/** Lowercases input and strips everything except Latin letters (a–z, ñ) and spaces. */
 export function sanitizeTyped(value: string): string {
-  return value.toLowerCase().replace(/[^a-z\s]/g, '')
+  return value
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[^a-zñ\s]/g, '')
 }
 
 /**
- * Splits Latin Tagalog into the syllable chunks that each Baybayin glyph
+ * Splits Latin text into the syllable chunks that each Baybayin glyph
  * represents. Example: "bundok" -> ["bu", "n", "do", "k"].
  */
 export function syllableBreakdown(latin: string): string[] {
   const chunks: string[] = []
-  const words = latin.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(Boolean)
+  const words = latin
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[^a-zñ\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
   for (const word of words) {
     for (const segment of word.split('-').filter(Boolean)) {
       const tokens = tokenize(segment)

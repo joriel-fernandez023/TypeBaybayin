@@ -1,177 +1,191 @@
-import { BB } from '../lib/baybayin'
+import {
+  CONSONANT_ORDER,
+  INDEPENDENT_VOWEL_GLYPHS,
+  SYLLABLE_FORMS,
+  VOWEL_FORMS,
+  codePointLabel,
+  consonantCodePoint,
+  consonantGlyph,
+  syllableReading,
+  vowelCodePoint,
+  type ConsonantKey,
+  type SyllableForm,
+  type VowelForm,
+} from '../lib/baybayin'
 
 export interface ChartConsonant {
   /** The consonant sound as used by the encoder. */
-  key: string
-  /** Syllable with the inherent vowel: ba, ka, ... */
+  key: ConsonantKey
+  /** Syllable with the inherent vowel: ba, ca, ... */
   syllable: string
-  /** Letter used under the standalone forms in the chart: b, k, ... */
+  /** Letter used for the standalone final form: b, c, ... */
   letter: string
-  /** Basic glyph (ka, ba, ...). */
+  /** Basic glyph (ba, ca, ...). */
   glyph: string
-  /** Unicode code point label. */
+  /** Code point label of the basic glyph. */
   unicode: string
 }
 
 /**
- * Consonants in the same left-to-right order as the modern chart:
- * a · ba · ka · da · ga · ha · la · ma · na · nga · pa · ra · sa · ta · wa · ya.
- * The dedicated RA glyph (U+170D) keeps D and R distinct.
+ * The 23 consonants in the exact left-to-right order of the Modern Baybayin
+ * chart: Ba, Ca, Da, Fa, Ga, Ha, Ja, Ka, La, Ma, Na, Ña, Nga, Pa, Qa, Ra, Sa,
+ * Ta, Va, Wa, Xa, Ya, Za.
  */
-export const CHART_CONSONANTS: ChartConsonant[] = [
-  { key: 'b', syllable: 'ba', letter: 'b', glyph: BB.BA, unicode: 'U+170A' },
-  { key: 'k', syllable: 'ka', letter: 'k', glyph: BB.KA, unicode: 'U+1703' },
-  { key: 'd', syllable: 'da', letter: 'd', glyph: BB.DA, unicode: 'U+1707' },
-  { key: 'g', syllable: 'ga', letter: 'g', glyph: BB.GA, unicode: 'U+1704' },
-  { key: 'h', syllable: 'ha', letter: 'h', glyph: BB.HA, unicode: 'U+1711' },
-  { key: 'l', syllable: 'la', letter: 'l', glyph: BB.LA, unicode: 'U+170E' },
-  { key: 'm', syllable: 'ma', letter: 'm', glyph: BB.MA, unicode: 'U+170B' },
-  { key: 'n', syllable: 'na', letter: 'n', glyph: BB.NA, unicode: 'U+1708' },
-  { key: 'ng', syllable: 'nga', letter: 'ng', glyph: BB.NGA, unicode: 'U+1705' },
-  { key: 'p', syllable: 'pa', letter: 'p', glyph: BB.PA, unicode: 'U+1709' },
-  { key: 'r', syllable: 'ra', letter: 'r', glyph: BB.RA, unicode: 'U+170D' },
-  { key: 's', syllable: 'sa', letter: 's', glyph: BB.SA, unicode: 'U+1710' },
-  { key: 't', syllable: 'ta', letter: 't', glyph: BB.TA, unicode: 'U+1706' },
-  { key: 'w', syllable: 'wa', letter: 'w', glyph: BB.WA, unicode: 'U+170F' },
-  { key: 'y', syllable: 'ya', letter: 'y', glyph: BB.YA, unicode: 'U+170C' },
-]
+export const CHART_CONSONANTS: ChartConsonant[] = CONSONANT_ORDER.map((key) => ({
+  key,
+  syllable: syllableReading(key, 'a'),
+  letter: key,
+  glyph: consonantGlyph(key, 'a'),
+  unicode: codePointLabel(consonantCodePoint(key, 'a')),
+}))
 
-export const CHART_VOWELS = {
-  a: { latin: 'a', glyph: BB.A, unicode: 'U+1700', name: 'Independent a' },
-  ei: { latin: 'e / i', glyph: BB.I, unicode: 'U+1701', name: 'Independent e / i' },
-  ou: { latin: 'o / u', glyph: BB.U, unicode: 'U+1702', name: 'Independent o / u' },
-} as const
+export interface ChartVowel {
+  key: VowelForm
+  latin: VowelForm
+  glyph: string
+  unicode: string
+  name: string
+  rule: string
+}
 
-export const MARK_INFO = {
-  kudlitAbove: { glyph: BB.VOWEL_I, unicode: 'U+1712', name: 'Kudlit above', effect: 'Vowel e / i' },
-  kudlitBelow: { glyph: BB.VOWEL_U, unicode: 'U+1713', name: 'Kudlit below', effect: 'Vowel o / u' },
-  krus: { glyph: BB.VIRAMA, unicode: 'U+1714', name: 'Krus-kudlit (virama)', effect: 'Cancels the vowel' },
-  pamudpod: { glyph: BB.PAMUDPOD, unicode: 'U+1715', name: 'Pamudpod', effect: 'Cancels the vowel (modern)' },
-} as const
+/** The five independent vowel glyphs shown across the top of the chart. */
+export const CHART_VOWELS: Record<VowelForm, ChartVowel> = Object.fromEntries(
+  VOWEL_FORMS.map((vowel) => [
+    vowel,
+    {
+      key: vowel,
+      latin: vowel,
+      glyph: INDEPENDENT_VOWEL_GLYPHS[vowel],
+      unicode: codePointLabel(vowelCodePoint(vowel)),
+      name: `Independent ${vowel}`,
+      rule: `Independent vowel ${vowel} — used when a syllable begins with ${vowel}.`,
+    },
+  ]),
+) as Record<VowelForm, ChartVowel>
 
-export type ChartRowKey = 'base' | 'above' | 'below' | 'final'
+export interface FormInfo {
+  key: SyllableForm
+  label: string
+  effect: string
+  /** Human description of the mark that changes a consonant to this form. */
+  mark: string
+  /** Sample glyph based on "ba". */
+  sample: string
+}
+
+/** The six forms every consonant has in the Modern Baybayin chart. */
+export const FORM_META: Record<SyllableForm, FormInfo> = {
+  a: {
+    key: 'a',
+    label: 'Inherent a',
+    effect: 'Vowel a',
+    mark: 'No mark — the basic glyph already carries a.',
+    sample: consonantGlyph('b', 'a'),
+  },
+  e: {
+    key: 'e',
+    label: 'Bar above',
+    effect: 'Vowel e',
+    mark: 'A horizontal bar above the glyph changes the vowel to e.',
+    sample: consonantGlyph('b', 'e'),
+  },
+  i: {
+    key: 'i',
+    label: 'Ring above',
+    effect: 'Vowel i',
+    mark: 'A small ring above the glyph changes the vowel to i.',
+    sample: consonantGlyph('b', 'i'),
+  },
+  o: {
+    key: 'o',
+    label: 'Ring below',
+    effect: 'Vowel o',
+    mark: 'A small ring below the glyph changes the vowel to o.',
+    sample: consonantGlyph('b', 'o'),
+  },
+  u: {
+    key: 'u',
+    label: 'Bar below',
+    effect: 'Vowel u',
+    mark: 'A horizontal bar below the glyph changes the vowel to u.',
+    sample: consonantGlyph('b', 'u'),
+  },
+  final: {
+    key: 'final',
+    label: 'X kudlit below',
+    effect: 'Final consonant — vowel cancelled',
+    mark: 'An x-shaped kudlit below the glyph cancels the vowel.',
+    sample: consonantGlyph('b', 'final'),
+  },
+}
+
+export type ChartForm = SyllableForm | 'vowel'
 
 export interface ChartCell {
   id: string
   glyph: string
+  /** Short syllable label shown under the glyph, e.g. "ba", "be", "b". */
   latin: string
   /** Plain reading used for screen readers and answers. */
   reading: string
-  row: ChartRowKey
+  form: ChartForm
+  /** Rule explaining how the glyph is built. */
   rule: string
+  /** Private Use Area code point label of the precomposed glyph. */
   unicode: string
 }
 
-function consonantCells(row: Exclude<ChartRowKey, 'base'> | 'base'): ChartCell[] {
-  if (row === 'base') {
-    return CHART_CONSONANTS.map((c) => ({
-      id: `base-${c.key}`,
-      glyph: c.glyph,
-      latin: c.syllable,
-      reading: c.syllable,
-      row,
-      rule: `${c.syllable}: consonant glyph with its built-in vowel a`,
-      unicode: c.unicode,
-    }))
+export const INDEPENDENT_VOWEL_CELLS: ChartCell[] = VOWEL_FORMS.map((vowel) => {
+  const info = CHART_VOWELS[vowel]
+  return {
+    id: `vowel-${vowel}`,
+    glyph: info.glyph,
+    latin: vowel,
+    reading: vowel,
+    form: 'vowel',
+    rule: info.rule,
+    unicode: info.unicode,
   }
-  if (row === 'above') {
-    return CHART_CONSONANTS.map((c) => ({
-      id: `above-${c.key}`,
-      glyph: c.glyph + BB.VOWEL_I,
-      latin: `${c.key}e / ${c.key}i`,
-      reading: `${c.key}i`,
-      row,
-      rule: `${c.syllable} + kudlit above = ${c.key}e / ${c.key}i`,
-      unicode: `${c.unicode} + U+1712`,
-    }))
-  }
-  if (row === 'below') {
-    return CHART_CONSONANTS.map((c) => ({
-      id: `below-${c.key}`,
-      glyph: c.glyph + BB.VOWEL_U,
-      latin: `${c.key}o / ${c.key}u`,
-      reading: `${c.key}u`,
-      row,
-      rule: `${c.syllable} + kudlit below = ${c.key}o / ${c.key}u`,
-      unicode: `${c.unicode} + U+1713`,
-    }))
-  }
-  return CHART_CONSONANTS.map((c) => ({
-    id: `final-${c.key}`,
-    glyph: c.glyph + BB.VIRAMA,
-    latin: c.letter,
-    reading: c.letter,
-    row,
-    rule: `${c.syllable} + krus-kudlit = final ${c.letter} (vowel cancelled)`,
-    unicode: `${c.unicode} + U+1714`,
-  }))
+})
+
+function consonantCells(key: ConsonantKey): ChartCell[] {
+  const base = syllableReading(key, 'a')
+  return SYLLABLE_FORMS.map((form) => {
+    const reading = syllableReading(key, form)
+    let rule: string
+    if (form === 'a') rule = `${reading}: the basic consonant glyph already carries the inherent vowel a.`
+    else if (form === 'e') rule = `${base} + bar above = ${reading}.`
+    else if (form === 'i') rule = `${base} + ring above = ${reading}.`
+    else if (form === 'o') rule = `${base} + ring below = ${reading}.`
+    else if (form === 'u') rule = `${base} + bar below = ${reading}.`
+    else rule = `${base} + x-shaped kudlit below = final ${key}, with the vowel cancelled.`
+    return {
+      id: `${key}-${form}`,
+      glyph: consonantGlyph(key, form),
+      latin: reading,
+      reading,
+      form,
+      rule,
+      unicode: codePointLabel(consonantCodePoint(key, form)),
+    }
+  })
 }
 
-interface ChartRow {
-  key: ChartRowKey
+export interface ChartRow {
+  key: ConsonantKey
   caption: string
-  hint: string
-  /** Cell in the first column (the "a" column), if any. */
-  lead: ChartCell | null
-  consonants: ChartCell[]
+  cells: ChartCell[]
 }
 
-export const CHART_ROWS: ChartRow[] = [
-  {
-    key: 'base',
-    caption: 'Basic form · vowel a',
-    hint: 'Every glyph already carries the vowel a.',
-    lead: {
-      id: 'vowel-a',
-      glyph: BB.A,
-      latin: 'a',
-      reading: 'a',
-      row: 'base',
-      rule: 'Independent vowel a — used when a syllable begins with a',
-      unicode: 'U+1700',
-    },
-    consonants: consonantCells('base'),
-  },
-  {
-    key: 'above',
-    caption: 'Kudlit above · vowel e / i',
-    hint: 'A small mark above the glyph changes the vowel to e or i.',
-    lead: {
-      id: 'vowel-ei',
-      glyph: BB.I,
-      latin: 'e / i',
-      reading: 'i',
-      row: 'above',
-      rule: 'Independent vowel e / i — used when a syllable begins with e or i',
-      unicode: 'U+1701',
-    },
-    consonants: consonantCells('above'),
-  },
-  {
-    key: 'below',
-    caption: 'Kudlit below · vowel o / u',
-    hint: 'A small mark below the glyph changes the vowel to o or u.',
-    lead: {
-      id: 'vowel-ou',
-      glyph: BB.U,
-      latin: 'o / u',
-      reading: 'u',
-      row: 'below',
-      rule: 'Independent vowel o / u — used when a syllable begins with o or u',
-      unicode: 'U+1702',
-    },
-    consonants: consonantCells('below'),
-  },
-  {
-    key: 'final',
-    caption: 'Krus-kudlit · vowel cancelled',
-    hint: 'The krus-kudlit below the glyph stops the vowel, leaving a final consonant.',
-    lead: null,
-    consonants: consonantCells('final'),
-  },
-]
+/** The 23 consonant rows, each with A · E · I · O · U · final cells. */
+export const CHART_ROWS: ChartRow[] = CHART_CONSONANTS.map((consonant) => ({
+  key: consonant.key,
+  caption: `${consonant.syllable} row`,
+  cells: consonantCells(consonant.key),
+}))
 
-export const ALL_CHART_CELLS: ChartCell[] = CHART_ROWS.flatMap((row) => [
-  ...(row.lead ? [row.lead] : []),
-  ...row.consonants,
-])
+/** All 143 syllable glyphs: 5 independent vowels + 23 consonants × 6 forms. */
+export const ALL_CHART_CELLS: ChartCell[] = [...INDEPENDENT_VOWEL_CELLS, ...CHART_ROWS.flatMap((row) => row.cells)]
+
+/** Test that locks the chart to its 6 columns × 24 rows (header + 23 consonant rows). */
+export const CHART_COLUMNS = ['a', 'e', 'i', 'o', 'u', 'final'] as const

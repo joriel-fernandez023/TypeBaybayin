@@ -3,15 +3,15 @@ import { toBaybayin } from '../../lib/baybayin'
 import { cn } from '../../lib/utils'
 
 interface BbProps {
-  /** Latin Tagalog text that will be converted to Baybayin. */
+  /** Latin Tagalog or English text that will be converted to Modern Baybayin. */
   latin?: string
-  /** Raw Baybayin already encoded (used for punctuation marks). */
+  /** Raw Baybayin already encoded (PUA glyphs or legacy Unicode samples). */
   raw?: string
   className?: string
   'aria-hidden'?: boolean | 'true' | 'false'
 }
 
-/** Renders Baybayin Unicode text with the bundled Noto Sans Tagalog font. */
+/** Renders Baybayin text with the bundled Modern Baybayin font (legacy Noto Sans Tagalog fallback). */
 export function Bb({ latin, raw, className, 'aria-hidden': ariaHidden }: BbProps) {
   const text = raw ?? toBaybayin(latin ?? '')
   return (

@@ -1,4 +1,4 @@
-import { BB } from '../lib/baybayin'
+import { consonantGlyph } from '../lib/baybayin'
 
 export type LessonBlock =
   | { kind: 'p'; text: string }
@@ -22,6 +22,13 @@ export interface Lesson {
   blocks: LessonBlock[]
 }
 
+// Legacy Unicode forms are used only in the "traditional" column of the R table.
+const LEGACY_DA = '\u1707'
+const LEGACY_VOWEL_I = '\u1712'
+const LEGACY_VOWEL_U = '\u1713'
+const LEGACY_VIRAMA = '\u1714'
+const LEGACY_PAMUDPOD = '\u1715'
+
 export const LESSONS: Lesson[] = [
   {
     id: 'what-is-baybayin',
@@ -36,12 +43,12 @@ export const LESSONS: Lesson[] = [
       },
       {
         kind: 'p',
-        text: 'Baybayin is an **abugida** — a writing system in which every consonant carries a built-in vowel. The glyph {{ba}} is not just a "b": it already reads "ba". Small marks above, below or beside a glyph change that vowel. That single idea unlocks most of the script.',
+        text: 'Baybayin is an **abugida** — a writing system in which every consonant carries a built-in vowel. The glyph {{ba}} is not just a "b": it already reads "ba". Small marks above or below a glyph change that vowel. That single idea unlocks most of the script.',
       },
       { kind: 'heading', text: 'A script with deep roots' },
       {
         kind: 'p',
-        text: "The script belongs to the Brahmic family of writing systems and is closely related to Kawi, an old script of Java. The name \"Baybayin\" comes from the Tagalog root \"baybay\", meaning to spell. In 1593 the Doctrina Christiana, one of the earliest books printed in the Philippines, was printed with both Latin and Baybayin text.",
+        text: 'The script belongs to the Brahmic family of writing systems and is closely related to Kawi, an old script of Java. The name "Baybayin" comes from the Tagalog root "baybay", meaning to spell. In 1593 the Doctrina Christiana, one of the earliest books printed in the Philippines, was printed with both Latin and Baybayin text.',
       },
       {
         kind: 'examples',
@@ -60,7 +67,7 @@ export const LESSONS: Lesson[] = [
         kind: 'callout',
         tone: 'note',
         title: 'Reading direction',
-        text: 'Baybayin is written from left to right, and words are separated by spaces. Older writing used a single vertical mark {{=᜵}} like a comma and a double mark {{=᜶}} like a period.',
+        text: 'Baybayin is written from left to right, and words are separated by spaces. Older writing used a single vertical mark like a comma and a double mark like a period; modern writing can also use ordinary punctuation.',
       },
       {
         kind: 'callout',
@@ -73,37 +80,43 @@ export const LESSONS: Lesson[] = [
   {
     id: 'the-chart',
     number: 2,
-    title: 'The Baybayin Chart',
-    tagline: 'Three vowels, fifteen consonants, and the marks that change them.',
+    title: 'The Modern Baybayin Chart',
+    tagline: 'Five distinct vowels, twenty-three consonants, and six forms for every consonant.',
     minutes: 5,
     blocks: [
       {
         kind: 'p',
-        text: 'The chart below shows everything you need for everyday Baybayin: three vowels and fifteen consonants. Read it row by row. Each row uses the same letters with a different vowel sound — basic **a**, kudlit above for **e / i**, kudlit below for **o / u**, and a krus-kudlit that cancels the vowel.',
+        text: 'This is the Modern Baybayin chart: **five independent vowels** and **twenty-three consonants** in chart order, from Ba to Za. Each consonant row has six columns. The first five change the vowel — inherent **a**, bar above for **e**, ring above for **i**, ring below for **o**, bar below for **u** — and the last column uses the x-shaped kudlit below to cancel the vowel and leave a final consonant.',
       },
       { kind: 'chart' },
-      { kind: 'heading', text: 'How to read the rows' },
+      { kind: 'heading', text: 'How to read the chart' },
       {
         kind: 'list',
         items: [
-          '**Row 1 · basic form.** Each consonant glyph carries the vowel a: {{ba}}, {{ka}}, {{da}}, {{ra}} and so on. The first cell, {{=ᜀ}}, is the independent vowel a.',
-          '**Row 2 · kudlit above.** A small mark above the glyph turns the vowel into e or i: {{ba}} becomes {{bi}} (or "be"). The first cell, {{=ᜁ}}, is the independent vowel e / i.',
-          '**Row 3 · kudlit below.** A small mark below the glyph turns the vowel into o or u: {{ba}} becomes {{bu}} (or "bo"). The first cell, {{=ᜂ}}, is the independent vowel o / u.',
-          '**Row 4 · krus-kudlit.** The cross-shaped mark below the glyph stops the vowel. {{ba}} + krus becomes a plain "b" at the end of a syllable. These forms only apply to the consonants.',
+          '**Top row · independent vowels.** Five separate glyphs for {{a}} a, {{e}} e, {{i}} i, {{o}} o and {{u}} u. Each vowel has its own shape, so a syllable that begins with a vowel always uses the exact matching glyph.',
+          '**Column A · inherent vowel.** Each consonant glyph already carries the vowel a: {{ba}}, {{ca}}, {{da}}, {{fa}} and so on through {{za}}.',
+          '**Column E · bar above.** A horizontal bar above the consonant turns its vowel into e: {{ba}} becomes {{be}}.',
+          '**Column I · ring above.** A small ring above the consonant turns its vowel into i: {{ba}} becomes {{bi}}.',
+          '**Column O · ring below.** A small ring below the consonant turns its vowel into o: {{ba}} becomes {{bo}}.',
+          '**Column U · bar below.** A horizontal bar below the consonant turns its vowel into u: {{ba}} becomes {{bu}}.',
+          '**Column final · x-shaped kudlit below.** The x below the glyph stops the vowel: {{ba}} becomes a plain final {{b}}.',
         ],
       },
       {
         kind: 'callout',
         tone: 'note',
-        title: 'One glyph, several sounds',
-        text: 'Notice that e and i share one glyph, and o and u share another. Modern Baybayin also adds a separate RA glyph, {{=ᜍ}}, so D and R are no longer ambiguous. This site uses the modern chart: D is {{=ᜇ}} and R is {{=ᜍ}}.',
+        title: 'Every vowel is written exactly',
+        text: 'Unlike classical Baybayin, the Modern Baybayin chart does not share marks between vowels. e is a bar above and i is a ring above; o is a ring below and u is a bar below. The chart also adds new consonants — C, F, J, Ñ, Q, V, X and Z — with Ña as its own row, separate from Nga. D and R are separate too.',
       },
       {
         kind: 'examples',
         items: [
-          { latin: 'b', label: 'b', note: 'ᜊ᜔ — ba + krus-kudlit' },
+          { latin: 'be', label: 'be', note: 'ba + bar above' },
+          { latin: 'bi', label: 'bi', note: 'ba + ring above' },
+          { latin: 'bo', label: 'bo', note: 'ba + ring below' },
+          { latin: 'bu', label: 'bu', note: 'ba + bar below' },
           { latin: 'kambing', label: 'kambing', note: 'Watch the final ng' },
-          { latin: 'araw', label: 'araw', note: 'The r uses the modern RA glyph' },
+          { latin: 'zebra', label: 'zebra', note: 'English spelling, letter by letter' },
         ],
       },
     ],
@@ -157,23 +170,27 @@ export const LESSONS: Lesson[] = [
   {
     id: 'kudlit',
     number: 4,
-    title: 'Rule 2 · Kudlit Above and Below',
-    tagline: 'One small mark changes the vowel — e / i above, o / u below.',
+    title: 'Rule 2 · The Four Vowel Marks',
+    tagline: 'Four distinct marks: bar above for e, ring above for i, ring below for o, bar below for u.',
     minutes: 4,
     blocks: [
       {
         kind: 'p',
-        text: 'A **kudlit** is a small mark added to a consonant glyph to change its vowel. The chart you studied uses two kudlit marks: one above the glyph for **e / i**, and one below the glyph for **o / u**. That is all it takes to turn {{ba}} into {{bi}} or {{bu}}.',
+        text: 'A **kudlit** is a small mark added to a consonant glyph to change its vowel. Modern Baybayin uses **four different vowel marks**: a **horizontal bar above** for **e**, a **small ring above** for **i**, a **small ring below** for **o**, and a **horizontal bar below** for **u**. That gives every consonant five vowel forms — all distinct.',
       },
       {
         kind: 'examples',
         items: [
-          { latin: 'bi', label: 'bi / be', note: 'ba + kudlit above' },
-          { latin: 'bu', label: 'bu / bo', note: 'ba + kudlit below' },
-          { latin: 'ki', label: 'ki / ke', note: 'ka + kudlit above' },
-          { latin: 'ku', label: 'ku / ko', note: 'ka + kudlit below' },
-          { latin: 'ti', label: 'ti / te', note: 'ta + kudlit above' },
-          { latin: 'tu', label: 'tu / to', note: 'ta + kudlit below' },
+          { latin: 'be', label: 'be', note: 'ba + bar above' },
+          { latin: 'bi', label: 'bi', note: 'ba + ring above' },
+          { latin: 'bo', label: 'bo', note: 'ba + ring below' },
+          { latin: 'bu', label: 'bu', note: 'ba + bar below' },
+          { latin: 'ke', label: 'ke', note: 'ka + bar above' },
+          { latin: 'ki', label: 'ki', note: 'ka + ring above' },
+          { latin: 'ko', label: 'ko', note: 'ka + ring below' },
+          { latin: 'ku', label: 'ku', note: 'ka + bar below' },
+          { latin: 'ti', label: 'ti', note: 'ta + ring above' },
+          { latin: 'te', label: 'te', note: 'ta + bar above' },
         ],
       },
       { kind: 'heading', text: 'Building words with kudlit' },
@@ -184,19 +201,19 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'examples',
         items: [
-          { latin: 'tubig', label: 'tubig', note: 'wa-ter · tu + bi + g' },
-          { latin: 'kape', label: 'kape', note: 'cof-fee · ka + pe' },
-          { latin: 'puso', label: 'puso', note: 'heart · pu + so' },
-          { latin: 'bili', label: 'bili', note: 'buy · bi + li' },
-          { latin: 'buko', label: 'buko', note: 'co-co-nut · bu + ko' },
-          { latin: 'sulat', label: 'sulat', note: 'writ-ing · su + la + final t' },
+          { latin: 'tubig', label: 'tubig', note: 'water · tu + bi + final g' },
+          { latin: 'kape', label: 'kape', note: 'coffee · ka + pe (bar above)' },
+          { latin: 'puso', label: 'puso', note: 'heart · pu + so (ring below)' },
+          { latin: 'bili', label: 'bili', note: 'buy · bi + li (ring above)' },
+          { latin: 'buko', label: 'buko', note: 'coconut · bu + ko (bar below)' },
+          { latin: 'sulat', label: 'sulat', note: 'writing · su + la + final t' },
         ],
       },
       {
         kind: 'callout',
-        tone: 'note',
-        title: 'Why e/i and o/u share marks',
-        text: 'Classical Baybayin had only three vowels: a, i and u. Speakers heard e as i and o as u, so one mark had to serve both. This means {{bi}} could be read "bi" or "be". In the quiz, both readings are accepted whenever the Baybayin allows them.',
+        tone: 'warn',
+        title: 'e is not i, and o is not u',
+        text: 'Classical Baybayin shared one mark for e and i and another for o and u, but Modern Baybayin does not. The glyph {{be}} is different from {{bi}}, and {{bo}} is different from {{bu}}. In Play and Practice they are graded strictly: an e is never accepted for an i, and an o is never accepted for a u.',
       },
     ],
   },
@@ -204,28 +221,28 @@ export const LESSONS: Lesson[] = [
     id: 'krus-kudlit',
     number: 5,
     title: 'Rule 3 · Stopping the Vowel',
-    tagline: 'The krus-kudlit cancels the vowel and leaves a final consonant.',
+    tagline: 'The x-shaped kudlit below cancels the vowel and leaves a final consonant.',
     minutes: 3,
     blocks: [
       {
         kind: 'p',
-        text: 'Many Tagalog syllables end in a consonant: tubig, bundok, hangin, aklat. Baybayin handles these with a **krus-kudlit** (the cross-shaped mark in the chart, also called a virama). Placed below a glyph, it cancels the built-in vowel so the glyph is read as a plain consonant.',
+        text: 'Many Tagalog syllables end in a consonant: tubig, bundok, hangin, aklat. Baybayin handles these with a **vowel-killing kudlit** — an **x-shaped mark below** the glyph in the Modern Baybayin chart. Placed below a glyph, it cancels the built-in vowel so the glyph is read as a plain consonant.',
       },
       {
         kind: 'examples',
         items: [
-          { latin: 'b', label: 'b', note: 'ba + krus-kudlit = final b' },
-          { latin: 'k', label: 'k', note: 'ka + krus-kudlit = final k' },
-          { latin: 'n', label: 'n', note: 'na + krus-kudlit = final n' },
-          { latin: 'ng', label: 'ng', note: 'nga + krus-kudlit = final ng' },
-          { latin: 't', label: 't', note: 'ta + krus-kudlit = final t' },
-          { latin: 's', label: 's', note: 'sa + krus-kudlit = final s' },
+          { latin: 'b', label: 'b', note: 'ba + x kudlit = final b' },
+          { latin: 'k', label: 'k', note: 'ka + x kudlit = final k' },
+          { latin: 'n', label: 'n', note: 'na + x kudlit = final n' },
+          { latin: 'ng', label: 'ng', note: 'nga + x kudlit = final ng' },
+          { latin: 't', label: 't', note: 'ta + x kudlit = final t' },
+          { latin: 's', label: 's', note: 'sa + x kudlit = final s' },
         ],
       },
       { kind: 'heading', text: 'Syllables that end in a consonant' },
       {
         kind: 'p',
-        text: 'Write the final consonant with a krus-kudlit right after the syllable it closes: **tubig** is {{tu}} + {{bi}} + {{=ᜄ᜔}} (final g), and **bundok** is {{bu}} + {{=ᜈ᜔}} (final n) + {{do}} + {{=ᜃ᜔}} (final k).',
+        text: 'Write the final consonant with the x kudlit right after the syllable it closes: **tubig** is {{tu}} + {{bi}} + {{g}} (final g), and **bundok** is {{bu}} + {{n}} (final n) + {{do}} + {{k}} (final k).',
       },
       {
         kind: 'examples',
@@ -241,14 +258,14 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'callout',
         tone: 'note',
-        title: 'Krus or pamudpod?',
-        text: 'The chart uses the cross-shaped krus-kudlit introduced during the Spanish period. Many modern writers prefer a small curved mark called a pamudpod. Both do the same job: they cancel the vowel. This site follows the chart, so you will see the cross.',
+        title: 'X, krus or pamudpod?',
+        text: 'The chart footnote says the x-shaped kudlit is interchangeable with other vowel-killer forms. The old cross-shaped krus-kudlit (U+1714) and the curved pamudpod (U+1715) do the same job, and this app still accepts both when you paste legacy Baybayin text. New Baybayin written here always uses the modern x-shaped form.',
       },
       {
         kind: 'callout',
         tone: 'tip',
         title: 'Watch for "ng"',
-        text: 'The letters n and g together make one sound, "ng", and one glyph: {{=ᜅ}}. Write {{nga}} as a single glyph, and a final "ng" as that glyph with a krus-kudlit: {{=ᜅ᜔}}.',
+        text: 'The letters n and g together make one sound, "ng", and one glyph: {{nga}}. Write {{nga}} as a single glyph, and a final "ng" as that glyph with the x kudlit: {{ng}}.',
       },
     ],
   },
@@ -261,33 +278,45 @@ export const LESSONS: Lesson[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'Classical Baybayin had no separate letter for R. Writers used the D glyph for both sounds, and readers relied on the word to tell them apart. Modern Baybayin fixes that ambiguity with a dedicated **RA** glyph, {{=ᜍ}}. This site follows the modern chart, so **D and R are written — and graded — separately**.',
+        text: 'Classical Baybayin had no separate letter for R. Writers used the D glyph for both sounds, and readers relied on the word to tell them apart. Modern Baybayin fixes that ambiguity with a dedicated **RA** glyph. This site follows the modern chart, so **D and R are written — and graded — separately**.',
       },
       {
         kind: 'p',
-        text: 'The new glyph behaves exactly like every other consonant: it carries a built-in **a**, and the same kudlit marks change its vowel. Compare the traditional and modern spellings below.',
+        text: 'The new glyph behaves exactly like every other consonant: it carries a built-in **a**, and the same vowel marks change its vowel. Compare the traditional and modern spellings below.',
       },
       {
         kind: 'r-table',
         rows: [
-          { sound: 'Ra', traditional: [BB.DA], modern: [BB.RA], how: 'Base character (inherent a sound)' },
+          { sound: 'Ra', traditional: [LEGACY_DA], modern: [consonantGlyph('r', 'a')], how: 'Base character (inherent a sound)' },
           {
-            sound: 'Re / Ri',
-            traditional: [BB.DA + BB.VOWEL_I],
-            modern: [BB.RA + BB.VOWEL_I],
-            how: 'Dot or mark above the character',
+            sound: 'Re',
+            traditional: [LEGACY_DA + LEGACY_VOWEL_I],
+            modern: [consonantGlyph('r', 'e')],
+            how: 'Bar above the character',
           },
           {
-            sound: 'Ro / Ru',
-            traditional: [BB.DA + BB.VOWEL_U],
-            modern: [BB.RA + BB.VOWEL_U],
-            how: 'Dot or mark below the character',
+            sound: 'Ri',
+            traditional: [LEGACY_DA + LEGACY_VOWEL_I],
+            modern: [consonantGlyph('r', 'i')],
+            how: 'Ring above the character',
+          },
+          {
+            sound: 'Ro',
+            traditional: [LEGACY_DA + LEGACY_VOWEL_U],
+            modern: [consonantGlyph('r', 'o')],
+            how: 'Ring below the character',
+          },
+          {
+            sound: 'Ru',
+            traditional: [LEGACY_DA + LEGACY_VOWEL_U],
+            modern: [consonantGlyph('r', 'u')],
+            how: 'Bar below the character',
           },
           {
             sound: 'R (consonant)',
-            traditional: [BB.DA + BB.VIRAMA, BB.DA + BB.PAMUDPOD],
-            modern: [BB.RA + BB.VIRAMA, BB.RA + BB.PAMUDPOD],
-            how: 'Cross (krus-kudlit) or slash (pamudpod) below to cancel the vowel',
+            traditional: [LEGACY_DA + LEGACY_VIRAMA, LEGACY_DA + LEGACY_PAMUDPOD],
+            modern: [consonantGlyph('r', 'final')],
+            how: 'X kudlit below cancels the vowel; legacy krus or pamudpod also decode',
           },
         ],
       },
@@ -296,19 +325,21 @@ export const LESSONS: Lesson[] = [
         kind: 'examples',
         items: [
           { latin: 'ra', label: 'ra', note: 'The base glyph — built-in a' },
-          { latin: 're', label: 're / ri', note: 'RA + kudlit above' },
-          { latin: 'ro', label: 'ro / ru', note: 'RA + kudlit below' },
-          { latin: 'r', label: 'r', note: 'RA + krus-kudlit — final r' },
+          { latin: 're', label: 're', note: 'RA + bar above' },
+          { latin: 'ri', label: 'ri', note: 'RA + ring above' },
+          { latin: 'ro', label: 'ro', note: 'RA + ring below' },
+          { latin: 'ru', label: 'ru', note: 'RA + bar below' },
+          { latin: 'r', label: 'r', note: 'RA + x kudlit — final r' },
         ],
       },
       {
         kind: 'p',
-        text: 'Because the glyph is new, old and new spellings can look different. **araw** was traditionally {{=ᜀᜇᜏ᜔}}; in the modern chart it is {{=ᜀᜍᜏ᜔}}. Both tell the same story, but only the modern form shows the R explicitly.',
+        text: 'Because the glyph is new, old and new spellings can look different. **araw** was traditionally written with DA; in the modern chart it uses RA. Both tell the same story, but only the modern form shows the R explicitly.',
       },
       {
         kind: 'examples',
         items: [
-          { latin: 'araw', label: 'araw', note: 'sun / day · a + ra + w' },
+          { latin: 'araw', label: 'araw', note: 'sun / day · a + ra + final w' },
           { latin: 'paaralan', label: 'paaralan', note: 'school · pa + a + ra + lan' },
           { latin: 'maraming', label: 'maraming', note: 'many · ma + ra + ming' },
           { latin: 'rosas', label: 'rosas', note: 'rose · ro + sas' },
@@ -317,15 +348,9 @@ export const LESSONS: Lesson[] = [
       },
       {
         kind: 'callout',
-        tone: 'note',
-        title: 'Krus or pamudpod?',
-        text: 'The final R can be closed with the cross-shaped krus-kudlit {{=ᜍ᜔}} or the curved pamudpod {{=ᜍ᜕}}. Both cancel the vowel. This site draws the krus in the chart and the quiz, and accepts the same reading either way.',
-      },
-      {
-        kind: 'callout',
         tone: 'tip',
         title: 'D and R are not interchangeable here',
-        text: 'Older charts let one glyph stand for both D and R, but the modern chart separates them. In Play and Practice, a D answer will not be accepted for an R prompt, or the other way around. The vowels e/i and o/u still share marks.',
+        text: 'Older charts let one glyph stand for both D and R, but the modern chart separates them. In Play and Practice, a D answer will not be accepted for an R prompt, or the other way around. The vowels are strict too: e, i, o and u each have their own mark.',
       },
     ],
   },
@@ -333,25 +358,27 @@ export const LESSONS: Lesson[] = [
     id: 'independent-vowels',
     number: 7,
     title: 'Rule 5 · Vowels on Their Own',
-    tagline: 'When a syllable starts with a vowel, use an independent vowel glyph.',
+    tagline: 'When a syllable starts with a vowel, use the matching independent vowel glyph.',
     minutes: 3,
     blocks: [
       {
         kind: 'p',
-        text: 'Consonant glyphs cannot stand alone without a consonant. So when a word or syllable begins with a vowel — or when a new syllable starts with a vowel after another vowel — Baybayin uses one of three **independent vowel glyphs**.',
+        text: 'Consonant glyphs cannot stand alone without a consonant. So when a word or syllable begins with a vowel — or when a new syllable starts with a vowel after another vowel — Baybayin uses one of **five independent vowel glyphs**: A, E, I, O and U. Each one has its own distinct shape.',
       },
       {
         kind: 'examples',
         items: [
           { latin: 'a', label: 'a', note: 'Independent vowel a' },
-          { latin: 'i', label: 'i / e', note: 'Independent vowel e / i' },
-          { latin: 'u', label: 'u / o', note: 'Independent vowel o / u' },
+          { latin: 'e', label: 'e', note: 'Independent vowel e' },
+          { latin: 'i', label: 'i', note: 'Independent vowel i' },
+          { latin: 'o', label: 'o', note: 'Independent vowel o' },
+          { latin: 'u', label: 'u', note: 'Independent vowel u' },
         ],
       },
       { kind: 'heading', text: 'Vowels at the start of a syllable' },
       {
         kind: 'p',
-        text: 'In **ikaw** the first syllable is "i", so it opens with {{=ᜁ}} followed by {{kaw}}. In **tao** the syllables are "ta" and "o", so the "o" uses {{=ᜂ}}: {{ta}} + {{=ᜂ}}. In **paaralan** the two a sounds at the start each get their own {{=ᜀ}}.',
+        text: 'In **ikaw** the first syllable is "i", so it opens with the independent vowel i followed by {{kaw}}. In **tao** the syllables are "ta" and "o", so the "o" uses the independent vowel o: {{ta}} + {{o}}. In **paaralan** the two a sounds at the start each get their own independent vowel a.',
       },
       {
         kind: 'examples',
@@ -361,14 +388,14 @@ export const LESSONS: Lesson[] = [
           { latin: 'apoy', label: 'apoy', note: 'fire · a + poy' },
           { latin: 'tao', label: 'tao', note: 'person · ta + o' },
           { latin: 'oo', label: 'oo', note: 'yes · o + o' },
-          { latin: 'paaralan', label: 'paaralan', note: 'school · pa + a + ra + lan' },
+          { latin: 'elepante', label: 'elepante', note: 'elephant · e + le + pan + te' },
         ],
       },
       {
         kind: 'callout',
         tone: 'note',
-        title: 'A small historical detail',
-        text: 'The kudlit was originally invented so that a consonant could be written without a vowel. Later writers applied the same idea to the vowel glyphs themselves, which is why some old charts show the e/i and o/u vowels as an "a" glyph with a mark above or below. The independent vowels {{=ᜁ}} and {{=ᜂ}} are the modern standard.',
+        title: 'Five vowels, five shapes',
+        text: 'Some old charts show e or i as an "a" glyph with a mark above it. Modern Baybayin instead gives each vowel its own independent glyph, and the marks on consonants are distinct as well. That means an e at the start of a word is written with the e glyph, not with a or i.',
       },
     ],
   },
@@ -381,23 +408,23 @@ export const LESSONS: Lesson[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'Reading Baybayin is really a matter of splitting each word into syllables. Work left to right, one glyph at a time: a consonant glyph with no mark is a "ba / ka / …" syllable, a kudlit above or below changes the vowel, and a krus-kudlit closes the syllable with a bare consonant.',
+        text: 'Reading Baybayin is really a matter of splitting each word into syllables. Work left to right, one glyph at a time: a consonant glyph with no mark is a "ba / ca / …" syllable, a mark above or below changes the vowel exactly, and the x-shaped kudlit closes the syllable with a bare consonant.',
       },
       { kind: 'heading', text: 'A five-step reading routine' },
       {
         kind: 'list',
         items: [
-          '**Find the spaces.** Each space separates one Tagalog word.',
-          '**Group glyphs into syllables.** A consonant plus a kudlit is one syllable; a consonant plus a krus-kudlit is a final consonant.',
-          '**Read the vowels loosely.** e/i share a mark and o/u share a mark. Use the word you recognise to decide which sound fits.',
-          '**Treat ng as one glyph.** {{=ᜅ}} is "nga"; with a krus it is the final "ng".',
-          '**Read R as R.** The modern chart gives R its own glyph: {{=ᜍ}} in {{=ᜀᜍᜏ᜔}} is the "r" in araw. D keeps its own glyph, {{=ᜇ}}.',
+          '**Find the spaces.** Each space separates one word.',
+          '**Group glyphs into syllables.** A consonant plus a vowel mark is one syllable; a consonant plus the x kudlit is a final consonant.',
+          '**Read every vowel exactly.** Bar above is e, ring above is i, ring below is o, and bar below is u. None of them are interchangeable.',
+          '**Treat ng as one glyph.** {{nga}} is "nga"; with the x kudlit it is the final "ng". Ña is a separate row of its own.',
+          '**Read R as R and D as D.** The modern chart gives R its own glyph: {{ra}} in {{araw}}. D keeps its own glyph, {{da}}.',
         ],
       },
       {
         kind: 'examples',
         items: [
-          { latin: 'magandang umaga', label: 'magandang umaga', note: 'Good morning · ma-gan-dang u-ma-ga' },
+          { latin: 'magandang umaga', label: 'magandang umaga', note: 'Good morning · ma-ga-n-dang u-ma-ga' },
           { latin: 'salamat po', label: 'salamat po', note: 'Thank you · sa-la-mat po' },
           { latin: 'Masaya ako ngayon.', label: 'Masaya ako ngayon.', note: 'I am happy today.' },
         ],
@@ -405,13 +432,89 @@ export const LESSONS: Lesson[] = [
       { kind: 'heading', text: 'Punctuation and spacing' },
       {
         kind: 'p',
-        text: 'Modern Baybayin keeps spaces between words. Hyphenated words like **pag-ibig** keep the break between their parts: {{pag}} ends with a krus-kudlit on the g, then {{ibig}} starts fresh with an independent {{=ᜁ}}. In the quiz, punctuation is ignored — type the words and let the script do the talking.',
+        text: 'Modern Baybayin keeps spaces between words. Hyphenated words like **pag-ibig** keep the break between their parts: the first part ends with an x kudlit on the g, then the second part starts fresh with an independent vowel i. In the quiz, punctuation is ignored — type the words and let the script do the talking.',
       },
       {
         kind: 'callout',
         tone: 'tip',
         title: 'Ready to test yourself?',
-        text: 'Open Practice for untimed drills with instant explanations. When you feel confident, head to the Play page and translate Baybayin against the clock — or with five lives and no timer at all.',
+        text: 'Open Practice for untimed drills with instant explanations. When you feel confident, head to the Play page and translate Baybayin against the clock — or with five lives and no timer at all. You can choose Tagalog or English vocabulary in both.',
+      },
+    ],
+  },
+  {
+    id: 'new-letters-english',
+    number: 9,
+    title: 'Rule 7 · New Letters & English Words',
+    tagline: 'Write the new consonants and spell English words with the same abugida rules.',
+    minutes: 4,
+    blocks: [
+      {
+        kind: 'p',
+        text: 'Modern Baybayin completes the alphabet with letters that older charts did not have: **C, F, J, Ñ, Q, V, X and Z**. Together with the other fifteen consonants, that makes 23 consonant rows — from Ba to Za — and every one of them follows the same six-form pattern you already know.',
+      },
+      { kind: 'heading', text: 'The new consonants' },
+      {
+        kind: 'list',
+        items: [
+          '**C and K are separate.** {{ca}} is its own glyph, distinct from {{ka}}, so both spellings are written and read exactly.',
+          '**F and V are separate.** {{fa}} and {{va}} each have their own row, alongside {{pa}} and {{ba}}.',
+          '**J and Y are separate.** {{ja}} and {{ya}} have different shapes and different rows.',
+          '**Q is its own letter.** {{qa}} carries the q sound; in English words like "queen" the qu pair is written {{qu}} followed by the rest of the word.',
+          '**X and Z are separate.** {{xa}} and {{za}} are the last two rows of the chart; X is not written as K + S.',
+          '**Ña is separate from Nga.** {{ña}} has its own row between Na and Nga; {{nga}} keeps its own glyph.',
+        ],
+      },
+      {
+        kind: 'examples',
+        items: [
+          { latin: 'ca', label: 'ca', note: 'new consonant C' },
+          { latin: 'fe', label: 'fe', note: 'new consonant F' },
+          { latin: 'ji', label: 'ji', note: 'new consonant J' },
+          { latin: 'ño', label: 'ño', note: 'new consonant Ñ' },
+          { latin: 'qu', label: 'qu', note: 'new consonant Q' },
+          { latin: 'va', label: 'va', note: 'new consonant V' },
+          { latin: 'xi', label: 'xi', note: 'new consonant X' },
+          { latin: 'za', label: 'za', note: 'new consonant Z' },
+        ],
+      },
+      { kind: 'heading', text: 'English words, letter by letter' },
+      {
+        kind: 'p',
+        text: 'English is written with the same abugida rules. Spell the word from left to right: a consonant and the vowel after it share one syllable glyph; vowels on their own use an independent vowel glyph; and any consonant left without a vowel — a final letter or part of a cluster — takes the x-shaped kudlit. The letters stay in order, so reading the Baybayin back gives the same English spelling.',
+      },
+      {
+        kind: 'p',
+        text: '**cat** is {{ca}} + {{t}} (final t). **fox** is {{fo}} + {{x}} (final x). **zebra** is {{ze}} + {{b}} (final b) + {{ra}}. **quick** is {{qu}} + {{i}} + {{c}} (final c) + {{k}} (final k).',
+      },
+      {
+        kind: 'examples',
+        items: [
+          { latin: 'cat', label: 'cat', note: 'ca + final t' },
+          { latin: 'fox', label: 'fox', note: 'fo + final x' },
+          { latin: 'zebra', label: 'zebra', note: 'ze + final b + ra' },
+          { latin: 'quick', label: 'quick', note: 'qu + i + final c + final k' },
+          { latin: 'queen', label: 'queen', note: 'qu + e + e + final n' },
+          { latin: 'juice', label: 'juice', note: 'ju + i + ce' },
+          { latin: 'yellow', label: 'yellow', note: 'ye + final l + lo + final w' },
+          { latin: 'puzzle', label: 'puzzle', note: 'pu + final z + final z + le' },
+          { latin: 'mountain', label: 'mountain', note: 'mo + u + final n + ta + i + final n' },
+        ],
+      },
+      { kind: 'heading', text: 'English in Play and Practice' },
+      {
+        kind: 'p',
+        text: 'On the Play page, choose **English** under Play Mode; on the Practice page, switch the vocabulary to English. Both use the same four formats — per words, per phrases, per sentences and per paragraphs — and the same strict grading. Practice\'s Recognize and Write drills always cover the full 143-glyph chart, while Read drills use the chosen language.',
+      },
+      {
+        kind: 'p',
+        text: 'English records are saved in a separate book from Tagalog records. Existing records count as Tagalog, and the Records page has a Tagalog / English switch; clearing records clears both books.',
+      },
+      {
+        kind: 'callout',
+        tone: 'tip',
+        title: 'Try the translator sandbox',
+        text: 'The Practice translator sandbox has no language switch — type either Tagalog or English and it encodes both. Paste Modern Baybayin or legacy Unicode Baybayin back in and it will show the reading in Latin letters.',
       },
     ],
   },

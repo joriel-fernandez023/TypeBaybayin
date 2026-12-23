@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MODES, TIMER_KEYS } from './gameConfig'
+import { LANGUAGES, MODES, TIMER_KEYS } from './gameConfig'
 import {
+  LEGACY_RECORDS_KEY,
   MAX_ATTEMPTS_PER_BUCKET,
   RECORDS_EVENT,
   RECORDS_KEY,
   allAttempts,
   bucketBest,
   clearRecords,
+  countLanguageAttempts,
   emptyBook,
   loadRecords,
   saveAttempt,
@@ -50,6 +52,7 @@ function makeAttempt(overrides: Partial<Attempt> = {}): Attempt {
   return {
     id: `a-${Math.random().toString(36).slice(2, 8)}`,
     date: 1_000,
+    language: 'tagalog',
     mode: 'words',
     timerKey: '30s',
     durationSec: 30,
@@ -67,14 +70,16 @@ function makeAttempt(overrides: Partial<Attempt> = {}): Attempt {
 }
 
 describe('record book shape', () => {
-  it('contains every mode × timer bucket', () => {
+  it('keeps separate Tagalog and English books with every mode × timer bucket', () => {
     const book = emptyBook()
-    for (const mode of MODES) {
-      for (const timer of TIMER_KEYS) {
-        expect(Array.isArray(book[mode][timer])).toBe(true)
+    expect(Object.keys(book)).toEqual([...LANGUAGES])
+    for (const language of LANGUAGES) {
+      for (const mode of MODES) {
+        for (const timer of TIMER_KEYS) {
+          expect(Array.isArray(book[language][mode][timer])).toBe(true)
+        }
       }
     }
-    expect(Object.keys(book)).toEqual([...MODES])
   })
 })
 
@@ -84,10 +89,28 @@ describe('saveAttempt', () => {
     expect(flags).toEqual({ isNewBestAccuracy: true, isNewBestWps: true, isNewBestWords: true })
 
     const book = loadRecords()
-    expect(book.words['30s']).toHaveLength(1)
-    expect(book.words['30s'][0].id).toBe('first')
+    expect(book.tagalog.words['30s']).toHaveLength(1)
+    expect(book.tagalog.words['30s'][0].id).toBe('first')
+    expect(book.tagalog.words['30s'][0].language).toBe('tagalog')
+    expect(book.english.words['30s']).toHaveLength(0)
     expect(totalAttempts(book)).toBe(1)
     expect(fakeWindow.store.get(RECORDS_KEY)).toContain('"first"')
+  })
+
+  it('separates English attempts from Tagalog attempts and keeps bests per language', () => {
+    saveAttempt(makeAttempt({ id: 'tl-strong', accuracy: 100, wps: 4, solvedWords: 40 }))
+    const flags = saveAttempt(
+      makeAttempt({ id: 'en-first', language: 'english', accuracy: 70, wps: 1, solvedWords: 5 }),
+    )
+    expect(flags).toEqual({ isNewBestAccuracy: true, isNewBestWps: true, isNewBestWords: true })
+
+    const book = loadRecords()
+    expect(book.tagalog.words['30s'].map((attempt) => attempt.id)).toEqual(['tl-strong'])
+    expect(book.english.words['30s'].map((attempt) => attempt.id)).toEqual(['en-first'])
+    expect(book.english.words['30s'][0].language).toBe('english')
+    expect(countLanguageAttempts(book.tagalog)).toBe(1)
+    expect(countLanguageAttempts(book.english)).toBe(1)
+    expect(totalAttempts(book)).toBe(2)
   })
 
   it('emits the records event so other views refresh', () => {
@@ -97,12 +120,16 @@ describe('saveAttempt', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  it('compares only against the same mode × timer bucket', () => {
+  it('compares only against the same language × mode × timer bucket', () => {
     saveAttempt(makeAttempt({ id: 'strong', accuracy: 98, wps: 3, solvedWords: 20 }))
-    const flags = saveAttempt(makeAttempt({ id: 'weak-other-bucket', mode: 'phrases', accuracy: 40, wps: 0.5, solvedWords: 2 }))
+    const flags = saveAttempt(
+      makeAttempt({ id: 'weak-other-bucket', mode: 'phrases', accuracy: 40, wps: 0.5, solvedWords: 2 }),
+    )
     expect(flags).toEqual({ isNewBestAccuracy: true, isNewBestWps: true, isNewBestWords: true })
 
-    const sameBucket = saveAttempt(makeAttempt({ id: 'weak-same', accuracy: 50, wps: 1, solvedWords: 5 }))
+    const sameBucket = saveAttempt(
+      makeAttempt({ id: 'weak-same', accuracy: 50, wps: 1, solvedWords: 5 }),
+    )
     expect(sameBucket).toEqual({ isNewBestAccuracy: false, isNewBestWps: false, isNewBestWords: false })
   })
 
@@ -116,7 +143,7 @@ describe('saveAttempt', () => {
     for (let i = 0; i < MAX_ATTEMPTS_PER_BUCKET + 5; i++) {
       saveAttempt(makeAttempt({ id: `run-${i}`, date: 1_000 + i }))
     }
-    const bucket = loadRecords().words['30s']
+    const bucket = loadRecords().tagalog.words['30s']
     expect(bucket).toHaveLength(MAX_ATTEMPTS_PER_BUCKET)
     expect(bucket[0].id).toBe(`run-${MAX_ATTEMPTS_PER_BUCKET + 4}`)
     expect(bucket[bucket.length - 1].id).toBe('run-5')
@@ -144,13 +171,13 @@ describe('saveAttempt', () => {
       }),
     )
     const book = loadRecords()
-    expect(book.words.custom[0].durationSec).toBe(95)
-    expect(book.paragraphs.noTimer[0].livesLeft).toBe(2)
-    expect(book.paragraphs.noTimer[0].durationSec).toBeNull()
+    expect(book.tagalog.words.custom[0].durationSec).toBe(95)
+    expect(book.tagalog.paragraphs.noTimer[0].livesLeft).toBe(2)
+    expect(book.tagalog.paragraphs.noTimer[0].durationSec).toBeNull()
   })
 })
 
-describe('loading and clearing', () => {
+describe('loading, migration and clearing', () => {
   it('falls back to an empty book for corrupt or malformed storage', () => {
     fakeWindow.store.set(RECORDS_KEY, '{not json')
     expect(totalAttempts(loadRecords())).toBe(0)
@@ -158,21 +185,65 @@ describe('loading and clearing', () => {
     fakeWindow.store.set(
       RECORDS_KEY,
       JSON.stringify({
-        words: { '30s': [{ id: 'broken' }, makeAttempt({ id: 'ok' })], bogus: [makeAttempt()] },
-        unknownMode: { '30s': [makeAttempt()] },
+        tagalog: {
+          words: { '30s': [{ id: 'broken' }, makeAttempt({ id: 'ok' })], bogus: [makeAttempt()] },
+          unknownMode: { '30s': [makeAttempt()] },
+        },
+        english: {
+          words: { '30s': [{ ...makeAttempt({ id: 'en-ok' }), language: undefined }] },
+        },
       }),
     )
     const book = loadRecords()
-    expect(book.words['30s'].map((attempt) => attempt.id)).toEqual(['ok'])
-    expect(totalAttempts(book)).toBe(1)
+    expect(book.tagalog.words['30s'].map((attempt) => attempt.id)).toEqual(['ok'])
+    expect(book.english.words['30s'].map((attempt) => attempt.id)).toEqual(['en-ok'])
+    expect(book.english.words['30s'][0].language).toBe('english')
+    expect(totalAttempts(book)).toBe(2)
   })
 
-  it('clears every bucket', () => {
+  it('migrates version 1 records into the Tagalog book and removes the legacy key', () => {
+    const legacyAttempt = makeAttempt({ id: 'old-run', date: 500 })
+    delete (legacyAttempt as Partial<Attempt>).language
+    fakeWindow.store.set(
+      LEGACY_RECORDS_KEY,
+      JSON.stringify({
+        words: { '30s': [legacyAttempt] },
+        paragraphs: { noTimer: [makeAttempt({ id: 'old-lives', mode: 'paragraphs', timerKey: 'noTimer', livesLeft: 2 })] },
+      }),
+    )
+
+    const book = loadRecords()
+    expect(book.tagalog.words['30s'].map((attempt) => attempt.id)).toEqual(['old-run'])
+    expect(book.tagalog.words['30s'][0].language).toBe('tagalog')
+    expect(book.tagalog.paragraphs.noTimer[0].id).toBe('old-lives')
+    expect(book.english.words['30s']).toHaveLength(0)
+    expect(totalAttempts(book)).toBe(2)
+    expect(fakeWindow.store.has(LEGACY_RECORDS_KEY)).toBe(false)
+    expect(fakeWindow.store.get(RECORDS_KEY)).toContain('"old-run"')
+  })
+
+  it('prefers version 2 storage when both keys exist', () => {
+    const v2Book = emptyBook()
+    v2Book.english.words['30s'].push(makeAttempt({ id: 'v2-run', language: 'english' }))
+    fakeWindow.store.set(RECORDS_KEY, JSON.stringify(v2Book))
+    fakeWindow.store.set(
+      LEGACY_RECORDS_KEY,
+      JSON.stringify({ words: { '30s': [makeAttempt({ id: 'legacy-only' })] } }),
+    )
+    const book = loadRecords()
+    expect(book.tagalog.words['30s']).toHaveLength(0)
+    expect(book.english.words['30s'].map((attempt) => attempt.id)).toEqual(['v2-run'])
+  })
+
+  it('clears every bucket in both languages and removes legacy storage', () => {
     saveAttempt(makeAttempt())
+    saveAttempt(makeAttempt({ language: 'english' }))
     saveAttempt(makeAttempt({ mode: 'sentences', timerKey: '1m' }))
-    expect(totalAttempts(loadRecords())).toBe(2)
+    fakeWindow.store.set(LEGACY_RECORDS_KEY, '{}')
+    expect(totalAttempts(loadRecords())).toBe(3)
     clearRecords()
     expect(totalAttempts(loadRecords())).toBe(0)
+    expect(fakeWindow.store.has(LEGACY_RECORDS_KEY)).toBe(false)
   })
 })
 
@@ -201,12 +272,16 @@ describe('aggregates', () => {
     })
   })
 
-  it('flattens all buckets newest-first with allAttempts', () => {
+  it('flattens one language book newest-first with allAttempts', () => {
     const book = emptyBook()
-    book.words['30s'].push(makeAttempt({ id: 'old', date: 100 }))
-    book.paragraphs.noTimer.push(makeAttempt({ id: 'new', date: 900 }))
-    book.phrases['1m'].push(makeAttempt({ id: 'mid', date: 500 }))
-    expect(allAttempts(book).map((attempt) => attempt.id)).toEqual(['new', 'mid', 'old'])
-    expect(totalAttempts(book)).toBe(3)
+    book.tagalog.words['30s'].push(makeAttempt({ id: 'old', date: 100 }))
+    book.tagalog.paragraphs.noTimer.push(
+      makeAttempt({ id: 'new', mode: 'paragraphs', timerKey: 'noTimer', date: 900 }),
+    )
+    book.tagalog.phrases['1m'].push(makeAttempt({ id: 'mid', mode: 'phrases', timerKey: '1m', date: 500 }))
+    book.english.words['30s'].push(makeAttempt({ id: 'other-language', language: 'english', date: 999 }))
+    expect(allAttempts(book.tagalog).map((attempt) => attempt.id)).toEqual(['new', 'mid', 'old'])
+    expect(allAttempts(book.english).map((attempt) => attempt.id)).toEqual(['other-language'])
+    expect(totalAttempts(book)).toBe(4)
   })
 })

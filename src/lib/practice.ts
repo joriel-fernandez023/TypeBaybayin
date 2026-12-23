@@ -1,6 +1,18 @@
-import { ALL_CHART_CELLS, CHART_CONSONANTS, CHART_VOWELS, type ChartCell } from '../data/chart'
-import { PRACTICE_WORDS } from '../data/bank'
-import { acceptedChars, normalizeAnswer, syllableBreakdown, toBaybayin } from './baybayin'
+import { ALL_CHART_CELLS, CHART_VOWELS, type ChartCell } from '../data/chart'
+import { PRACTICE_WORDS_BY_LANGUAGE } from '../data/bank'
+import {
+  CONSONANT_ORDER,
+  SYLLABLE_FORMS,
+  VOWEL_FORMS,
+  acceptedChars,
+  consonantGlyph,
+  normalizeAnswer,
+  syllableBreakdown,
+  syllableReading,
+  toBaybayin,
+  type ConsonantKey,
+} from './baybayin'
+import type { Language } from './gameConfig'
 import { sample, shuffle } from './utils'
 
 export type PracticeKind = 'recognize' | 'read' | 'write'
@@ -11,85 +23,57 @@ export interface SyllableEntry {
   glyph: string
   /** Canonical Latin reading used for grading typed answers. */
   answer: string
-  /** Multiple-choice label that shows every accepted reading. */
+  /** Multiple-choice label with the exact syllable reading. */
   choiceLabel: string
   /** Prompt shown when the learner must write the glyph. */
   writePrompt: string
   explanation: string
-  family: 'vowel' | 'base' | 'above' | 'below' | 'final'
+  family: 'vowel' | 'base' | 'e' | 'i' | 'o' | 'u' | 'final'
+}
+
+function syllableExplanation(key: ConsonantKey, form: (typeof SYLLABLE_FORMS)[number]): string {
+  const base = syllableReading(key, 'a')
+  const reading = syllableReading(key, form)
+  if (form === 'a') return `${reading}: the basic consonant glyph already carries the inherent vowel a.`
+  if (form === 'e') return `${base} + bar above = ${reading}.`
+  if (form === 'i') return `${base} + ring above = ${reading}.`
+  if (form === 'o') return `${base} + ring below = ${reading}.`
+  if (form === 'u') return `${base} + bar below = ${reading}.`
+  return `${base} + x-shaped kudlit below = final ${key}, with the vowel cancelled.`
 }
 
 function consonantEntries(): SyllableEntry[] {
   const entries: SyllableEntry[] = []
-  for (const c of CHART_CONSONANTS) {
-    entries.push({
-      id: `base-${c.key}`,
-      glyph: c.glyph,
-      answer: c.syllable,
-      choiceLabel: c.syllable,
-      writePrompt: c.syllable,
-      explanation: `${c.syllable}: the basic consonant glyph already carries the vowel a.`,
-      family: 'base',
-    })
-    entries.push({
-      id: `above-${c.key}`,
-      glyph: c.glyph + '\u1712',
-      answer: `${c.key}i`,
-      choiceLabel: `${c.key}e / ${c.key}i`,
-      writePrompt: `${c.key}e / ${c.key}i`,
-      explanation: `${c.syllable} + kudlit above = ${c.key}e / ${c.key}i.`,
-      family: 'above',
-    })
-    entries.push({
-      id: `below-${c.key}`,
-      glyph: c.glyph + '\u1713',
-      answer: `${c.key}u`,
-      choiceLabel: `${c.key}o / ${c.key}u`,
-      writePrompt: `${c.key}o / ${c.key}u`,
-      explanation: `${c.syllable} + kudlit below = ${c.key}o / ${c.key}u.`,
-      family: 'below',
-    })
-    entries.push({
-      id: `final-${c.key}`,
-      glyph: c.glyph + '\u1714',
-      answer: c.letter,
-      choiceLabel: c.letter,
-      writePrompt: c.letter,
-      explanation: `${c.syllable} + krus-kudlit = final ${c.letter}, with the vowel cancelled.`,
-      family: 'final',
-    })
+  for (const key of CONSONANT_ORDER) {
+    for (const form of SYLLABLE_FORMS) {
+      const reading = syllableReading(key, form)
+      entries.push({
+        id: `${key}-${form}`,
+        glyph: consonantGlyph(key, form),
+        answer: reading,
+        choiceLabel: reading,
+        writePrompt: reading,
+        explanation: syllableExplanation(key, form),
+        family: form === 'a' ? 'base' : form,
+      })
+    }
   }
   return entries
 }
 
 export const ALL_SYLLABLES: SyllableEntry[] = [
-  {
-    id: 'vowel-a',
-    glyph: CHART_VOWELS.a.glyph,
-    answer: 'a',
-    choiceLabel: 'a',
-    writePrompt: 'a',
-    explanation: 'Independent vowel a — used when a syllable begins with a.',
-    family: 'vowel',
-  },
-  {
-    id: 'vowel-ei',
-    glyph: CHART_VOWELS.ei.glyph,
-    answer: 'i',
-    choiceLabel: 'e / i',
-    writePrompt: 'e / i',
-    explanation: 'Independent vowel e / i — used when a syllable begins with e or i.',
-    family: 'vowel',
-  },
-  {
-    id: 'vowel-ou',
-    glyph: CHART_VOWELS.ou.glyph,
-    answer: 'u',
-    choiceLabel: 'o / u',
-    writePrompt: 'o / u',
-    explanation: 'Independent vowel o / u — used when a syllable begins with o or u.',
-    family: 'vowel',
-  },
+  ...VOWEL_FORMS.map<SyllableEntry>((vowel) => {
+    const info = CHART_VOWELS[vowel]
+    return {
+      id: `vowel-${vowel}`,
+      glyph: info.glyph,
+      answer: vowel,
+      choiceLabel: vowel,
+      writePrompt: vowel,
+      explanation: info.rule,
+      family: 'vowel',
+    }
+  }),
   ...consonantEntries(),
 ]
 
@@ -120,6 +104,7 @@ export interface ReadQuestion {
   /** The canonical reading shown when the learner asks for the answer. */
   display: string
   explanation: string
+  language: Language
 }
 
 export type PracticeQuestion = RecognizeQuestion | WriteQuestion | ReadQuestion
@@ -169,7 +154,7 @@ export function buildWriteRound(count = 10, rng: Rng = Math.random): WriteQuesti
   })
 }
 
-export function buildReadRound(count = 10, rng: Rng = Math.random): ReadQuestion[] {
+export function buildReadRound(count = 10, rng: Rng = Math.random, language: Language = 'tagalog'): ReadQuestion[] {
   const syllableCount = Math.ceil(count / 2)
   const wordCount = count - syllableCount
   const syllables = sample(ALL_SYLLABLES, syllableCount, rng).map<ReadQuestion>((entry) => ({
@@ -180,8 +165,9 @@ export function buildReadRound(count = 10, rng: Rng = Math.random): ReadQuestion
     accepted: acceptedChars(entry.answer),
     display: entry.choiceLabel,
     explanation: entry.explanation,
+    language,
   }))
-  const words = sample(PRACTICE_WORDS, wordCount, rng).map<ReadQuestion>((word) => {
+  const words = sample(PRACTICE_WORDS_BY_LANGUAGE[language], wordCount, rng).map<ReadQuestion>((word) => {
     const chunks = syllableBreakdown(word)
     return {
       kind: 'read',
@@ -190,16 +176,25 @@ export function buildReadRound(count = 10, rng: Rng = Math.random): ReadQuestion
       answer: normalizeAnswer(word),
       accepted: acceptedChars(word),
       display: word,
-      explanation: `Read it glyph by glyph: ${chunks.join(' · ')}.`,
+      explanation:
+        language === 'english'
+          ? `Read it letter by letter through the abugida: ${chunks.join(' · ')}.`
+          : `Read it glyph by glyph: ${chunks.join(' · ')}.`,
+      language,
     }
   })
   return shuffle([...syllables, ...words], rng)
 }
 
-export function buildPracticeRound(kind: PracticeKind, count = 10, rng: Rng = Math.random): PracticeQuestion[] {
+export function buildPracticeRound(
+  kind: PracticeKind,
+  count = 10,
+  rng: Rng = Math.random,
+  language: Language = 'tagalog',
+): PracticeQuestion[] {
   if (kind === 'recognize') return buildRecognizeRound(count, rng)
   if (kind === 'write') return buildWriteRound(count, rng)
-  return buildReadRound(count, rng)
+  return buildReadRound(count, rng, language)
 }
 
 /** Flat list of chart cells, re-exported for convenience in practice UI. */

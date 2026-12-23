@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BANK, type BankItem } from '../data/bank'
+import { BANK_BY_LANGUAGE, type BankItem } from '../data/bank'
 import { gradeTransition, isCorrectAnswer } from '../lib/baybayin'
 import { NO_TIMER_LIVES, type GameConfig } from '../lib/gameConfig'
 import { saveAttempt, type Attempt, type AttemptFlags } from '../lib/records'
@@ -71,7 +71,7 @@ export function useGame() {
     const cfg = configRef.current
     if (!cfg) throw new Error('Cannot draw an item without a game config')
     if (queueRef.current.length === 0) {
-      let fresh = shuffle(BANK[cfg.mode])
+      let fresh = shuffle(BANK_BY_LANGUAGE[cfg.language][cfg.mode])
       if (fresh.length > 1 && fresh[0].id === lastItemIdRef.current) {
         fresh = [...fresh.slice(1), fresh[0]]
       }
@@ -129,6 +129,7 @@ export function useGame() {
     const attempt: Attempt = {
       id: makeId(),
       date: Date.now(),
+      language: cfg.language,
       mode: cfg.mode,
       timerKey: cfg.timerKey,
       durationSec: cfg.durationSec,

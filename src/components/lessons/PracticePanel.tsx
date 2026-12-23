@@ -16,10 +16,12 @@ import {
   XCircle,
 } from 'lucide-react'
 import { BB, decodeBaybayin, encodeBaybayin, isCorrectAnswer, sanitizeTyped, toBaybayin } from '../../lib/baybayin'
+import { LANGUAGE_META, type Language } from '../../lib/gameConfig'
 import { buildPracticeRound, type PracticeKind, type PracticeQuestion } from '../../lib/practice'
 import { cn } from '../../lib/utils'
 import { Bb } from '../ui/BaybayinText'
 import { Button, ButtonLink } from '../ui/Button'
+import { LanguageSwitch } from '../ui/LanguageSwitch'
 
 const ROUND_SIZE = 10
 const LETTERS = ['A', 'B', 'C', 'D']
@@ -46,7 +48,7 @@ const ACTIVITIES = [
     subtitle: 'Recognize',
     icon: Eye,
     blurb: 'See one glyph and choose the sound it makes. The fastest way to memorise the chart.',
-    sampleRaw: 'ᜊᜒ',
+    sample: toBaybayin('bi'),
     cta: 'Start recognizing',
   },
   {
@@ -54,8 +56,8 @@ const ACTIVITIES = [
     title: 'Bumasa',
     subtitle: 'Read',
     icon: Keyboard,
-    blurb: 'Read a glyph or a short word and type its Tagalog reading in Latin letters.',
-    sampleRaw: 'ᜆᜓᜊᜒᜄ᜔',
+    blurb: 'Read a glyph or a short word and type its reading in Latin letters.',
+    sample: toBaybayin('tubig'),
     cta: 'Start reading',
   },
   {
@@ -64,20 +66,20 @@ const ACTIVITIES = [
     subtitle: 'Write',
     icon: PenLine,
     blurb: 'Hear a sound in your head, then pick the Baybayin glyph that writes it.',
-    sampleRaw: 'ᜃᜓ',
+    sample: toBaybayin('ku'),
     cta: 'Start writing',
   },
 ]
 
-const SANDBOX_EXAMPLES = ['Magandang umaga po', 'Salamat', 'Mahal kita', 'Isang magandang umaga']
-const SANDBOX_BAYBAYIN_EXAMPLES = ['Salamat', 'Mahal kita', 'Kumusta ka', 'Isang magandang umaga'].map((example) =>
+const SANDBOX_EXAMPLES = ['Magandang umaga po', 'Salamat', 'The quick fox jumps', 'Zebra']
+const SANDBOX_BAYBAYIN_EXAMPLES = ['Salamat', 'Kumusta ka', 'The quick fox', 'Zebra'].map((example) =>
   toBaybayin(example),
 )
 const SANDBOX_LATIN_LIMIT = 280
 const SANDBOX_BAYBAYIN_LIMIT = 2000
 const SKIPPED_MARK_NAMES: Record<string, string> = {
-  [BB.VOWEL_I]: 'kudlit above',
-  [BB.VOWEL_U]: 'kudlit below',
+  [BB.VOWEL_I]: 'legacy kudlit above',
+  [BB.VOWEL_U]: 'legacy kudlit below',
   [BB.VIRAMA]: 'krus-kudlit',
   [BB.PAMUDPOD]: 'pamudpod',
 }
@@ -92,6 +94,7 @@ function summaryFor(score: number, total: number): { title: string; note: string
 
 export function PracticePanel() {
   const [view, setView] = useState<ActivityKind | null>(null)
+  const [language, setLanguage] = useState<Language>('tagalog')
   const [session, setSession] = useState<Session | null>(null)
   const [copied, setCopied] = useState(false)
   const [sandboxDirection, setSandboxDirection] = useState<SandboxDirection>('latin-to-baybayin')
@@ -126,7 +129,7 @@ export function PracticePanel() {
   function startRound(nextKind: PracticeKind) {
     setSession({
       kind: nextKind,
-      questions: buildPracticeRound(nextKind, ROUND_SIZE),
+      questions: buildPracticeRound(nextKind, ROUND_SIZE, Math.random, language),
       index: 0,
       score: 0,
       selected: null,
@@ -200,8 +203,20 @@ export function PracticePanel() {
 
   /* ------------------------------- Overview ------------------------------- */
   if (view === null) {
+    const languageLabel = LANGUAGE_META[language].label
     return (
       <div>
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border-2 border-ink/10 bg-cream/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <p className="text-sm font-bold text-ink">Practice vocabulary</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+              Recognize and Write cover the full 143-glyph chart. Read drills use short {languageLabel} words and
+              syllables. The translator sandbox below accepts both languages.
+            </p>
+          </div>
+          <LanguageSwitch value={language} onChange={setLanguage} label="Practice vocabulary language" className="self-start" />
+        </div>
+
         <div className="grid gap-4 md:grid-cols-3">
           {ACTIVITIES.map((activity, activityIndex) => (
             <button
@@ -226,9 +241,13 @@ export function PracticePanel() {
                   {activity.subtitle} · {ROUND_SIZE} questions
                 </span>
               </span>
-              <span className="mt-3 flex-1 text-sm leading-relaxed text-ink-soft">{activity.blurb}</span>
+              <span className="mt-3 flex-1 text-sm leading-relaxed text-ink-soft">
+                {activity.kind === 'read'
+                  ? `Read a glyph or a short ${languageLabel} word and type its reading in Latin letters.`
+                  : activity.blurb}
+              </span>
               <span className="mt-5 flex items-center justify-between border-t border-dashed border-ink/15 pt-4">
-                <Bb raw={activity.sampleRaw} className="text-3xl leading-none text-ink" />
+                <Bb raw={activity.sample} className="text-3xl leading-none text-ink" />
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-gold-deep">
                   {activity.cta}
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
@@ -253,8 +272,9 @@ export function PracticePanel() {
                 Translator sandbox
               </span>
               <span className="mt-1.5 block max-w-xl text-sm leading-relaxed text-cream/70">
-                Type any Tagalog word or sentence and watch it turn into Baybayin live — or paste Baybayin script to read
-                it back in Latin letters. See how hyphens, kudlit marks and final consonants behave as you experiment.
+                Type any Tagalog or English word or sentence and watch it turn into Baybayin live — or paste Baybayin
+                script to read it back in Latin letters. See how hyphens, kudlit marks and final consonants behave as
+                you experiment.
               </span>
             </span>
           </span>
@@ -291,8 +311,9 @@ export function PracticePanel() {
             Translator sandbox
           </h2>
           <p className="mt-2 text-base leading-relaxed text-ink-soft">
-            Type Tagalog in Latin letters to turn it into Baybayin, or paste Baybayin script to read it back in Latin
-            letters. Nothing is saved — experiment freely.
+            Type Tagalog or English in Latin letters to turn it into Baybayin, or paste Baybayin script to read it back
+            in Latin letters. There is no language switch here — the sandbox handles both. Nothing is saved — experiment
+            freely.
           </p>
           <div
             role="group"
@@ -327,7 +348,7 @@ export function PracticePanel() {
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <div className="rounded-3xl border-2 border-ink/12 bg-cream p-5 sm:p-6">
             <label htmlFor="sandbox-input" className="eyebrow text-[0.64rem] text-ink-muted">
-              {sandboxToBaybayin ? 'Tagalog · Latin letters' : 'Baybayin · word, phrase or paragraph'}
+              {sandboxToBaybayin ? 'Tagalog or English · Latin letters' : 'Baybayin · word, phrase or paragraph'}
             </label>
             <textarea
               id="sandbox-input"
@@ -335,11 +356,12 @@ export function PracticePanel() {
               onChange={(event) => updateSandboxInput(event.target.value)}
               rows={5}
               maxLength={sandboxLimit}
-              lang="tl"
               spellCheck={sandboxToBaybayin ? undefined : false}
               autoCorrect={sandboxToBaybayin ? undefined : 'off'}
               autoCapitalize={sandboxToBaybayin ? undefined : 'none'}
-              placeholder={sandboxToBaybayin ? 'Halimbawa: Magandang umaga po!' : 'ᜋᜄᜈ᜔ᜇᜅ᜔ ᜂᜋᜄ'}
+              placeholder={
+                sandboxToBaybayin ? 'Halimbawa: Magandang umaga po! / The quick fox' : toBaybayin('magandang umaga')
+              }
               className={cn(
                 'mt-2 w-full resize-y rounded-2xl border-2 border-ink/15 bg-parchment/50 px-4 py-3 text-ink transition-colors focus:border-ink focus:outline-none',
                 sandboxToBaybayin
@@ -390,7 +412,13 @@ export function PracticePanel() {
           <div className="flex flex-col rounded-3xl border-2 border-ink bg-ink p-5 text-cream shadow-hard-gold sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <span className="eyebrow text-[0.64rem] text-gold-light">
-                {sandboxToBaybayin ? 'Baybayin · ᜊᜌ᜔ᜊᜌᜒᜈ᜔' : 'Latin · Tagalog reading'}
+                {sandboxToBaybayin ? (
+                  <>
+                    Baybayin · <span className="bb">{toBaybayin('baybayin')}</span>
+                  </>
+                ) : (
+                  'Latin · reading'
+                )}
               </span>
               <button
                 type="button"
@@ -406,15 +434,11 @@ export function PracticePanel() {
             <div className="mt-3 flex min-h-[13rem] flex-1 items-center justify-center rounded-2xl border border-cream/10 bg-cream/[0.045] px-4 py-6">
               {hasSandboxOutput ? (
                 sandboxToBaybayin ? (
-                  <p
-                    lang="tl"
-                    className="bb bb-wrap max-w-full break-words text-center text-[2rem] leading-[2] text-gold-light sm:text-[2.6rem]"
-                  >
+                  <p className="bb bb-wrap max-w-full break-words text-center text-[2rem] leading-[2] text-gold-light sm:text-[2.6rem]">
                     {sandboxOutput}
                   </p>
                 ) : (
                   <p
-                    lang="tl"
                     className={cn(
                       'max-w-full whitespace-pre-wrap break-words font-display text-[1.55rem] leading-[1.45] text-gold-light sm:text-[1.85rem]',
                       sandboxOutput.length > 64 || sandboxOutput.includes('\n') ? 'w-full text-left' : 'text-center',
@@ -451,14 +475,19 @@ export function PracticePanel() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-cream/70 p-5 text-sm text-ink-soft sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-cream/70 p-5 text-sm text-ink-soft sm:grid-cols-2 lg:grid-cols-4">
           <p>
-            <span className="font-bold text-ink">e / i and o / u</span> share a glyph, so Baybayin output always uses the
-            i and u forms — and reading Baybayin back gives those same forms.
+            <span className="font-bold text-ink">Five vowels, four distinct marks.</span> Bar above makes e, ring above
+            makes i, ring below makes o and bar below makes u — every vowel is kept exactly, so “be” and “bi” never
+            share a glyph.
           </p>
           <p>
-            <span className="font-bold text-ink">D and R are separate</span> in the modern chart, so “araw” uses its own
-            RA glyph and “adaw” uses DA. The two are graded strictly.
+            <span className="font-bold text-ink">23 consonants including C, F, J, Ñ, Q, V, X and Z.</span> Ña has its own
+            row between Na and Nga, and D and R are separate too.
+          </p>
+          <p>
+            <span className="font-bold text-ink">Final consonants use the x-shaped kudlit below.</span> Pasted legacy
+            Baybayin with krus-kudlit or pamudpod is also read correctly.
           </p>
           <p>
             <span className="font-bold text-ink">Hyphens keep syllable groups apart</span>: pag-ibig becomes pag + ibig,
@@ -480,7 +509,7 @@ export function PracticePanel() {
       <div className="mx-auto max-w-2xl">
         <div className="animate-pop rounded-[2rem] border-2 border-ink bg-cream p-7 text-center shadow-hard sm:p-10">
           <span className="bb mx-auto grid h-20 w-20 place-items-center rounded-3xl border-2 border-ink bg-parchment text-[2.8rem] leading-none text-ink shadow-hard-sm">
-            ᜐ
+            {toBaybayin('sa')}
           </span>
           <p className="eyebrow mt-6 text-gold-deep">Practice complete</p>
           <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
@@ -592,9 +621,7 @@ export function PracticePanel() {
                   !answered ? 'border-ink' : isCorrect ? 'border-teal' : 'border-clay',
                 )}
               >
-                <span lang="tl" className="bb text-[4.5rem] leading-none text-ink sm:text-[5.5rem]">
-                  {question.glyph}
-                </span>
+                <span className="bb text-[4.5rem] leading-none text-ink sm:text-[5.5rem]">{question.glyph}</span>
                 <span className="sr-only">Baybayin glyph</span>
               </div>
             </div>
@@ -642,9 +669,7 @@ export function PracticePanel() {
                     optionClass(option, question.answer),
                   )}
                 >
-                  <span lang="tl" className="bb text-[2.5rem] leading-none sm:text-[2.9rem]">
-                    {option}
-                  </span>
+                  <span className="bb text-[2.5rem] leading-none sm:text-[2.9rem]">{option}</span>
                   <span className="absolute left-3 top-2.5 text-[0.65rem] font-bold opacity-60">
                     {LETTERS[optionIndex] ?? optionIndex + 1}
                   </span>
@@ -663,10 +688,11 @@ export function PracticePanel() {
         {/* -------------------------------- Read --------------------------------- */}
         {question.kind === 'read' && (
           <>
-            <p className="eyebrow text-gold-deep">Type the Tagalog reading of this Baybayin</p>
+            <p className="eyebrow text-gold-deep">
+              Type the {LANGUAGE_META[question.language].label} reading of this Baybayin
+            </p>
             <div className="mt-5 flex min-h-[8.5rem] items-center justify-center rounded-2xl border border-dashed border-line bg-parchment/45 px-4 py-6 sm:min-h-[10rem]">
               <p
-                lang="tl"
                 className={cn(
                   'bb bb-wrap text-center leading-[1.8] text-ink',
                   question.id.startsWith('word-') ? 'text-[2.3rem] sm:text-[3rem]' : 'text-7xl sm:text-8xl sm:leading-[1.6]',
@@ -684,7 +710,7 @@ export function PracticePanel() {
               }}
             >
               <label htmlFor="practice-answer" className="sr-only">
-                Tagalog reading in Latin letters
+                {LANGUAGE_META[question.language].label} reading in Latin letters
               </label>
               <input
                 ref={readInputRef}

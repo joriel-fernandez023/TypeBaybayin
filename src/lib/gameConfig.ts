@@ -1,3 +1,17 @@
+export const LANGUAGES = ['tagalog', 'english'] as const
+export type Language = (typeof LANGUAGES)[number]
+
+export const LANGUAGE_META: Record<Language, { label: string; description: string }> = {
+  tagalog: {
+    label: 'Tagalog',
+    description: 'Read Tagalog words, phrases, sentences and paragraphs.',
+  },
+  english: {
+    label: 'English',
+    description: 'Read English words, phrases, sentences and paragraphs, spelled letter by letter.',
+  },
+}
+
 export const MODES = ['words', 'phrases', 'sentences', 'paragraphs'] as const
 export type Mode = (typeof MODES)[number]
 
@@ -9,6 +23,7 @@ export const CUSTOM_MAX_SEC = 1800
 export const CUSTOM_DEFAULT_SEC = 90
 export const NO_TIMER_LIVES = 5
 
+/** Language-independent details of each play mode. */
 export interface ModeMeta {
   key: Mode
   label: string
@@ -21,43 +36,70 @@ export interface ModeMeta {
   sampleGlyph: string
 }
 
-export const MODE_META: Record<Mode, ModeMeta> = {
-  words: {
-    key: 'words',
-    label: 'Per Words',
-    shortLabel: 'Words',
-    unit: 'word',
-    blurb: 'One Tagalog word at a time. The best place to get comfortable with kudlit marks and final consonants.',
-    sampleLatin: 'tubig',
-    sampleGlyph: 'tu',
+type ModeBase = Pick<ModeMeta, 'key' | 'label' | 'shortLabel' | 'unit'>
+type ModeCopy = Pick<ModeMeta, 'blurb' | 'sampleLatin' | 'sampleGlyph'>
+
+export const MODE_META: Record<Mode, ModeBase> = {
+  words: { key: 'words', label: 'Per Words', shortLabel: 'Words', unit: 'word' },
+  phrases: { key: 'phrases', label: 'Per Phrases', shortLabel: 'Phrases', unit: 'phrase' },
+  sentences: { key: 'sentences', label: 'Per Sentences', shortLabel: 'Sentences', unit: 'sentence' },
+  paragraphs: { key: 'paragraphs', label: 'Per Paragraphs', shortLabel: 'Paragraphs', unit: 'paragraph' },
+}
+
+export const MODE_COPY: Record<Language, Record<Mode, ModeCopy>> = {
+  tagalog: {
+    words: {
+      blurb:
+        'One Tagalog word at a time. The best place to get comfortable with the vowel marks and final consonants.',
+      sampleLatin: 'tubig',
+      sampleGlyph: 'tu',
+    },
+    phrases: {
+      blurb:
+        'Short groups of Tagalog words such as greetings and everyday expressions. Read the spaces as carefully as the letters.',
+      sampleLatin: 'magandang umaga',
+      sampleGlyph: 'ma',
+    },
+    sentences: {
+      blurb: 'Complete Tagalog sentences with punctuation. A real test of reading flow and stamina.',
+      sampleLatin: 'Masaya ako ngayon.',
+      sampleGlyph: 'sa',
+    },
+    paragraphs: {
+      blurb: 'Full paragraphs of connected Tagalog text. The ultimate challenge for a fluent Baybayin reader.',
+      sampleLatin: 'Maganda ang kalikasan.',
+      sampleGlyph: 'ka',
+    },
   },
-  phrases: {
-    key: 'phrases',
-    label: 'Per Phrases',
-    shortLabel: 'Phrases',
-    unit: 'phrase',
-    blurb: 'Short groups of words such as greetings and everyday expressions. Read the spaces as carefully as the letters.',
-    sampleLatin: 'magandang umaga',
-    sampleGlyph: 'ma',
+  english: {
+    words: {
+      blurb:
+        'One English word at a time, spelled letter by letter through the same abugida rules. Great for practising C, F, J, Q, V, X and Z.',
+      sampleLatin: 'zebra',
+      sampleGlyph: 'ze',
+    },
+    phrases: {
+      blurb:
+        'Short English expressions spelled letter by letter. Read every vowel mark and final consonant exactly.',
+      sampleLatin: 'quiet forest',
+      sampleGlyph: 'qu',
+    },
+    sentences: {
+      blurb: 'Complete English sentences with punctuation. A steady test of reading flow across longer spellings.',
+      sampleLatin: 'The quick fox jumps.',
+      sampleGlyph: 'ju',
+    },
+    paragraphs: {
+      blurb: 'Full paragraphs of connected English text. The ultimate challenge for a fluent Baybayin reader.',
+      sampleLatin: 'The quiet meadow is full of flowers.',
+      sampleGlyph: 'me',
+    },
   },
-  sentences: {
-    key: 'sentences',
-    label: 'Per Sentences',
-    shortLabel: 'Sentences',
-    unit: 'sentence',
-    blurb: 'Complete Tagalog sentences with punctuation. A real test of reading flow and stamina.',
-    sampleLatin: 'Masaya ako ngayon.',
-    sampleGlyph: 'sa',
-  },
-  paragraphs: {
-    key: 'paragraphs',
-    label: 'Per Paragraphs',
-    shortLabel: 'Paragraphs',
-    unit: 'paragraph',
-    blurb: 'Full paragraphs of connected text. The ultimate challenge for a fluent Baybayin reader.',
-    sampleLatin: 'Maganda ang kalikasan.',
-    sampleGlyph: 'ka',
-  },
+}
+
+/** Full metadata for one mode in the chosen vocabulary language. */
+export function modeMeta(language: Language, mode: Mode): ModeMeta {
+  return { ...MODE_META[mode], ...MODE_COPY[language][mode] }
 }
 
 export interface TimerMeta {
@@ -81,6 +123,7 @@ export const TIMER_BY_KEY: Record<TimerKey, TimerMeta> = Object.fromEntries(
 ) as Record<TimerKey, TimerMeta>
 
 export interface GameConfig {
+  language: Language
   mode: Mode
   timerKey: TimerKey
   /** Total time in seconds, or null for No Timer mode. */

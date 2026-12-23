@@ -4,15 +4,25 @@ import { GameScreen } from '../components/play/GameScreen'
 import { ResultsScreen } from '../components/play/ResultsScreen'
 import { SetupScreen } from '../components/play/SetupScreen'
 import { useGame } from '../hooks/useGame'
-import { MODES, TIMER_KEYS, type GameConfig, type Mode, type TimerKey } from '../lib/gameConfig'
+import {
+  LANGUAGES,
+  MODES,
+  TIMER_KEYS,
+  type GameConfig,
+  type Language,
+  type Mode,
+  type TimerKey,
+} from '../lib/gameConfig'
 
 function parseInitial(params: URLSearchParams): Partial<GameConfig> | null {
   const modeParam = params.get('mode')
   const timerParam = params.get('timer')
+  const languageParam = params.get('lang')
   const mode = MODES.includes(modeParam as Mode) ? (modeParam as Mode) : undefined
   const timerKey = TIMER_KEYS.includes(timerParam as TimerKey) ? (timerParam as TimerKey) : undefined
-  if (!mode && !timerKey) return null
-  return { mode, timerKey }
+  const language = LANGUAGES.includes(languageParam as Language) ? (languageParam as Language) : undefined
+  if (!mode && !timerKey && !language) return null
+  return { language, mode, timerKey }
 }
 
 export function PlayPage() {

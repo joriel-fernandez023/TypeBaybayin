@@ -1,10 +1,13 @@
 import { CheckCircle2, Gauge, Heart, RotateCcw, Settings2, Sparkles, Target, Timer, Trophy, Type } from 'lucide-react'
 import type { GameController, GameResult } from '../../hooks/useGame'
-import { MODE_META, NO_TIMER_LIVES, timerLabel } from '../../lib/gameConfig'
+import { LANGUAGE_META, NO_TIMER_LIVES, modeMeta, timerLabel } from '../../lib/gameConfig'
+import { toBaybayin } from '../../lib/baybayin'
 import { cn, formatClock, formatPercent } from '../../lib/utils'
 import { PlayHeader } from '../layout/PlayHeader'
 import { Bb } from '../ui/BaybayinText'
 import { Button, ButtonLink } from '../ui/Button'
+
+const SALAMAT = toBaybayin('salamat')
 
 interface ResultsScreenProps {
   game: GameController
@@ -22,7 +25,8 @@ interface PrimaryStat {
 
 export function ResultsScreen({ game, result }: ResultsScreenProps) {
   const { attempt, reason, config } = result
-  const meta = MODE_META[config.mode]
+  const meta = modeMeta(config.language, config.mode)
+  const languageLabel = LANGUAGE_META[config.language].label
   const limitLabel = timerLabel(config.timerKey, attempt.durationSec)
   const isNoTimer = attempt.livesLeft !== null
   const subtitle =
@@ -43,7 +47,7 @@ export function ResultsScreen({ game, result }: ResultsScreenProps) {
     icon: Gauge,
     label: 'Speed',
     value: `${attempt.wps.toFixed(2)} WPS`,
-    caption: 'Tagalog words solved per second',
+    caption: `${languageLabel} words solved per second`,
     isNewBest: result.isNewBestWps,
   }
   const wordsStat: PrimaryStat = {
@@ -68,7 +72,7 @@ export function ResultsScreen({ game, result }: ResultsScreenProps) {
       label: isNoTimer ? 'Lives left' : 'Time limit',
       value: isNoTimer ? `${attempt.livesLeft ?? 0} of ${NO_TIMER_LIVES}` : limitLabel,
     },
-    { label: 'Saved under', value: `${meta.label} · ${limitLabel}` },
+    { label: 'Saved under', value: `${languageLabel} · ${meta.label} · ${limitLabel}` },
   ]
 
   return (
@@ -86,7 +90,7 @@ export function ResultsScreen({ game, result }: ResultsScreenProps) {
           'bb',
         )}
       >
-        ᜐᜎᜋᜆ᜔
+        {SALAMAT}
       </div>
 
       <div className="relative mx-auto max-w-4xl px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
@@ -111,8 +115,11 @@ export function ResultsScreen({ game, result }: ResultsScreenProps) {
             {subtitle} {reason === 'lives' ? 'Come back for another round whenever you are ready.' : ''}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-gold-pale px-3 py-1.5 text-ink">
+              {languageLabel}
+            </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-cream px-3 py-1.5 text-ink">
-              <Bb raw="ᜃ" className="text-base leading-none text-gold-deep" aria-hidden="true" />
+              <Bb latin="ka" className="text-base leading-none text-gold-deep" aria-hidden="true" />
               {meta.label}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-cream">
@@ -170,15 +177,15 @@ export function ResultsScreen({ game, result }: ResultsScreenProps) {
           </dl>
           <p className="mt-5 border-t border-dashed border-ink/15 pt-4 text-xs leading-relaxed text-ink-muted">
             <span className="font-bold text-ink-soft">How it is scored:</span> accuracy is the share of keystrokes typed
-            cleanly on the first try — wrong letters and backspaces count as errors. Speed is solved Tagalog words
-            divided by elapsed seconds (WPS). No Timer rounds are recorded with your remaining lives instead of a time
-            limit.
+            cleanly on the first try — wrong letters and backspaces count as errors. Speed is solved {languageLabel}{' '}
+            words divided by elapsed seconds (WPS). No Timer rounds are recorded with your remaining lives instead of a
+            time limit.
           </p>
         </section>
 
         <p className="mt-5 flex items-center justify-center gap-2 text-center text-sm font-semibold text-teal-deep">
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Saved to local records under {meta.label} · {limitLabel}.
+          Saved to local {languageLabel} records under {meta.label} · {limitLabel}.
         </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">

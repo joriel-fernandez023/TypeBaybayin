@@ -76,8 +76,8 @@ export function LessonsPage() {
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-soft sm:text-[1.05rem]">
               {isPractice
-                ? 'Three untimed drills with instant feedback and explanations, plus a free translator sandbox. Practice never affects your local records — it is just you, the glyphs, and room to make mistakes.'
-                : 'Learn to read and write Baybayin in eight short lessons, from what the script is to reading whole sentences. When you are ready, open Practice for untimed drills with instant feedback.'}
+                ? 'Three untimed drills with instant feedback and explanations, plus a free translator sandbox. Read drills can use Tagalog or English vocabulary. Practice never affects your local records — it is just you, the glyphs, and room to make mistakes.'
+                : 'Learn to read and write Baybayin in nine short lessons, from what the script is to reading whole sentences and spelling English words. When you are ready, open Practice for untimed drills with instant feedback.'}
             </p>
           </div>
         </div>

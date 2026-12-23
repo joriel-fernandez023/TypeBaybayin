@@ -1,18 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, CornerDownLeft, Gauge, Heart, ListChecks, Timer } from 'lucide-react'
 import type { GameController } from '../../hooks/useGame'
-import { MODE_META, NO_TIMER_LIVES, timerLabel, type Mode } from '../../lib/gameConfig'
+import {
+  LANGUAGE_META,
+  NO_TIMER_LIVES,
+  modeMeta,
+  timerLabel,
+  type Language,
+  type Mode,
+} from '../../lib/gameConfig'
 import { cn, formatClock } from '../../lib/utils'
 import { PlayHeader } from '../layout/PlayHeader'
 import { Bb } from '../ui/BaybayinText'
 import { Button } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 
-const PLACEHOLDERS: Record<Mode, string> = {
-  words: 'Type the Tagalog word…',
-  phrases: 'Type the Tagalog phrase…',
-  sentences: 'Type the Tagalog sentence…',
-  paragraphs: 'Type the Tagalog paragraph…',
+const PLACEHOLDERS: Record<Language, Record<Mode, string>> = {
+  tagalog: {
+    words: 'Type the Tagalog word…',
+    phrases: 'Type the Tagalog phrase…',
+    sentences: 'Type the Tagalog sentence…',
+    paragraphs: 'Type the Tagalog paragraph…',
+  },
+  english: {
+    words: 'Type the English word…',
+    phrases: 'Type the English phrase…',
+    sentences: 'Type the English sentence…',
+    paragraphs: 'Type the English paragraph…',
+  },
 }
 
 const PROMPT_SIZES: Record<Mode, string> = {
@@ -61,7 +76,8 @@ export function GameScreen({ game }: { game: GameController }) {
 
   if (!config || !item) return null
 
-  const meta = MODE_META[config.mode]
+  const meta = modeMeta(config.language, config.mode)
+  const languageLabel = LANGUAGE_META[config.language].label
   const isNoTimer = config.durationSec === null
   const remainingSec = remainingMs === null ? null : remainingMs / 1000
   const urgent = remainingSec !== null && remainingSec <= 10
@@ -90,8 +106,11 @@ export function GameScreen({ game }: { game: GameController }) {
             Leave
           </button>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-gold-pale px-3 py-1.5 text-xs font-bold text-ink">
+              {languageLabel}
+            </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-cream px-3 py-1.5 text-xs font-bold text-ink">
-              <Bb raw="ᜃ" className="text-base leading-none text-gold-deep" aria-hidden="true" />
+              <Bb latin="ka" className="text-base leading-none text-gold-deep" aria-hidden="true" />
               {meta.label}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-cream">
@@ -209,11 +228,15 @@ export function GameScreen({ game }: { game: GameController }) {
           </div>
 
           <div className="flex min-h-[6.75rem] items-center justify-center py-4 sm:min-h-[8.5rem] sm:py-5">
-            <p lang="tl" className={cn('bb bb-wrap mx-auto max-w-3xl text-center text-ink select-all', PROMPT_SIZES[config.mode])}>
+            <p
+              lang={config.language === 'english' ? 'en' : 'tl'}
+              className={cn('bb bb-wrap mx-auto max-w-3xl text-center text-ink select-all', PROMPT_SIZES[config.mode])}
+            >
               {item.baybayin}
             </p>
             <span className="sr-only">
-              Baybayin script for a Tagalog {meta.unit}. Type its reading in Latin letters and press Enter.
+              Baybayin script for {config.language === 'english' ? 'an' : 'a'} {languageLabel} {meta.unit}. Type its
+              reading in Latin letters and press Enter.
             </span>
           </div>
 
@@ -231,7 +254,7 @@ export function GameScreen({ game }: { game: GameController }) {
             }}
           >
             <label htmlFor="answer-input" className="sr-only">
-              Tagalog reading in Latin letters
+              {languageLabel} reading in Latin letters
             </label>
             <input
               ref={inputRef}
@@ -248,7 +271,7 @@ export function GameScreen({ game }: { game: GameController }) {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="done"
-              placeholder={PLACEHOLDERS[config.mode]}
+              placeholder={PLACEHOLDERS[config.language][config.mode]}
               aria-describedby="answer-help"
               aria-invalid={feedback === 'wrong' || feedback === 'reveal'}
               className={cn(

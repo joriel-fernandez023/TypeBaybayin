@@ -1,7 +1,10 @@
 import { BookOpen, Gamepad2, Home, Mail, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { toBaybayin } from '../../lib/baybayin'
 import { Bb } from '../ui/BaybayinText'
 import { Logo } from './Logo'
+
+const BAYBAYIN = toBaybayin('baybayin')
 
 const EXPLORE = [
   { to: '/#home', label: 'Home', icon: Home },
@@ -18,7 +21,7 @@ export function Footer() {
         aria-hidden="true"
         className="bb pointer-events-none absolute -right-6 -bottom-10 text-[11rem] leading-none text-gold-light/[0.07] select-none sm:text-[16rem]"
       >
-        ᜊᜌ᜔ᜊᜌᜒᜈ᜔
+        {BAYBAYIN}
       </div>
 
       <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.4fr_1fr_1.1fr] lg:gap-14 lg:py-16">
@@ -69,11 +72,13 @@ export function Footer() {
           <h3 className="eyebrow text-gold-light">A note on records</h3>
           <p className="mt-4 text-sm leading-relaxed text-cream/70">
             TypeBaybayin has no accounts and no servers. Your attempts, accuracy, speed and lesson progress are saved
-            only in this browser&apos;s local storage, per game mode and time limit.
+            only in this browser&apos;s local storage, per vocabulary language, game mode and time limit. Tagalog and
+            English records stay in separate books.
           </p>
           <p className="mt-4 text-xs leading-relaxed text-cream/45">
-            Baybayin spellings follow the modern chart and rules taught in the lessons: kudlit above for e / i, kudlit
-            below for o / u, krus-kudlit for final consonants, and a dedicated RA glyph for R.
+            Baybayin spellings follow the Modern Baybayin chart and rules taught in the lessons: five distinct vowels,
+            four distinct vowel marks (e bar above, i ring above, o ring below, u bar below), an x-shaped kudlit below
+            for final consonants, and 23 consonants from Ba to Za including a dedicated RA glyph.
           </p>
         </div>
       </div>
@@ -82,11 +87,13 @@ export function Footer() {
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-5 py-5 text-xs text-cream/50 sm:flex-row sm:items-center sm:px-8">
           <p>© {new Date().getFullYear()} TypeBaybayin. Learn the script. Read the islands.</p>
           <p className="inline-flex items-center gap-2">
-            <span>ᜊᜌ᜔ᜊᜌᜒᜈ᜔</span>
+            <span className="bb" aria-hidden="true">
+              {BAYBAYIN}
+            </span>
             <span aria-hidden="true">·</span>
             <span>Baybayin</span>
             <span aria-hidden="true">·</span>
-            <span>Tagalog</span>
+            <span>Tagalog &amp; English</span>
           </p>
         </div>
       </div>
