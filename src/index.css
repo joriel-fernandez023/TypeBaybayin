@@ -180,6 +180,7 @@
 
   .bb-wrap {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /*

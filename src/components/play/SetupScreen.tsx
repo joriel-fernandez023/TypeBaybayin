@@ -276,7 +276,7 @@ export function SetupScreen({ initial, onStart }: SetupScreenProps) {
                       aria-checked={selected}
                       onClick={() => setMode(key)}
                       className={cn(
-                        'group relative flex flex-col rounded-3xl border-2 p-5 text-left transition-all duration-200 sm:p-6',
+                        'group relative flex min-w-0 flex-col rounded-3xl border-2 p-5 text-left transition-all duration-200 sm:p-6',
                         selected
                           ? 'border-ink bg-ink text-cream shadow-[5px_5px_0_0_var(--color-gold)]'
                           : 'border-ink/12 bg-cream hover:-translate-y-0.5 hover:border-ink hover:shadow-hard-sm',
@@ -334,7 +334,13 @@ export function SetupScreen({ initial, onStart }: SetupScreenProps) {
                         <span className="uppercase tracking-wider">Example</span>
                         <span className={selected ? 'text-cream/85' : 'text-ink-soft'}>“{meta.sampleLatin}”</span>
                         <span aria-hidden="true">·</span>
-                        <Bb latin={meta.sampleLatin} className={cn('text-base', selected && 'text-gold-light')} />
+                        <Bb
+                          latin={meta.sampleLatin}
+                          className={cn(
+                            'min-w-0 max-w-full whitespace-normal break-words text-base',
+                            selected && 'text-gold-light',
+                          )}
+                        />
                       </span>
                     </button>
                   )
