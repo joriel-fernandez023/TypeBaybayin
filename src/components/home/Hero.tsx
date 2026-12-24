@@ -1,4 +1,5 @@
-import { ArrowRight, BookOpen } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { CHART_ROWS } from '../../data/chart'
 import { toBaybayin } from '../../lib/baybayin'
 import { Bb } from '../ui/BaybayinText'
@@ -15,17 +16,30 @@ const ART_GLYPHS = ART_KEYS.flatMap((key) => {
 
 function HeroArt() {
   return (
-    <div className="relative mx-auto h-[31rem] w-full max-w-[34rem] select-none sm:h-[35rem]" aria-hidden="true">
+    <div className="relative mx-auto h-[31rem] w-full max-w-[34rem] select-none sm:h-[35rem]">
       {/* Ornamental rings */}
-      <div className="absolute left-1/2 top-1/2 h-[21rem] w-[21rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-gold/50 sm:h-[25rem] sm:w-[25rem]" />
-      <div className="absolute left-1/2 top-1/2 h-[17rem] w-[17rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-light/25 blur-3xl" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[21rem] w-[21rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-gold/50 sm:h-[25rem] sm:w-[25rem]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[17rem] w-[17rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-light/25 blur-3xl"
+      />
 
       {/* Main chart card */}
-      <div className="absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2 -rotate-[2.5deg] rounded-[28px] border-2 border-ink bg-cream p-3.5 shadow-hard-gold sm:p-5">
-        <div className="flex items-center justify-between">
-          <span className="eyebrow text-gold-deep">Modern Baybayin</span>
-          <span className="rounded-full border border-ink/12 bg-parchment px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-ink-soft">
+      <Link
+        to={{ pathname: '/lessons/the-chart', hash: '#baybayin-chart' }}
+        aria-label="Open the full Modern Baybayin chart"
+        className="group absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2 -rotate-[2.5deg] cursor-pointer rounded-[28px] border-2 border-ink bg-cream p-3.5 shadow-hard-gold transition-shadow duration-200 hover:shadow-[7px_7px_0_0_var(--color-gold)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-deep sm:p-5"
+      >
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <span className="eyebrow whitespace-nowrap text-[0.62rem] tracking-[0.12em] text-gold-deep sm:text-[0.72rem] sm:tracking-[0.18em]">
+            Modern Baybayin
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-ink bg-gold px-2 py-1 text-[0.58rem] font-bold uppercase tracking-[0.08em] text-ink shadow-[2px_2px_0_0_var(--color-ink)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_var(--color-ink)] sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-[0.65rem] sm:tracking-[0.12em]">
             Chart preview
+            <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           </span>
         </div>
 
@@ -49,10 +63,13 @@ function HeroArt() {
             bay·ba·yin — the name of the script
           </p>
         </div>
-      </div>
+      </Link>
 
       {/* Floating rule cards */}
-      <div className="absolute right-0 top-0 flex rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-ink px-3 py-2.5 text-cream shadow-hard-white motion-safe:animate-float sm:gap-3 sm:px-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-0 flex rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-ink px-3 py-2.5 text-cream shadow-hard-white motion-safe:animate-float sm:gap-3 sm:px-4"
+      >
         <Bb latin="be" className="text-[2rem] leading-none text-gold-light sm:text-[2.3rem]" />
         <span>
           <span className="block text-[0.7rem] font-bold uppercase tracking-wider text-gold-light">Four vowel marks</span>
@@ -60,7 +77,10 @@ function HeroArt() {
         </span>
       </div>
 
-      <div className="absolute bottom-0 left-0 flex -rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-gold px-3 py-2.5 text-ink shadow-hard motion-safe:animate-float-late sm:gap-3 sm:px-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 flex -rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-gold px-3 py-2.5 text-ink shadow-hard motion-safe:animate-float-late sm:gap-3 sm:px-4"
+      >
         <Bb latin="b" className="text-[2rem] leading-none sm:text-[2.3rem]" />
         <span>
           <span className="block text-[0.7rem] font-bold uppercase tracking-wider text-ink/65">X kudlit below</span>

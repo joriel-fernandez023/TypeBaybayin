@@ -59,7 +59,7 @@ export function LessonBlocks({ blocks }: { blocks: LessonBlock[] }) {
             )
           case 'chart':
             return (
-              <div key={key} className="py-2">
+              <div key={key} id="baybayin-chart" className="scroll-mt-24 py-2 lg:scroll-mt-28">
                 <ChartTable />
               </div>
             )
