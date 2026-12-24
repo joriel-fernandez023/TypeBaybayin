@@ -24,7 +24,7 @@ const SKIPPED_MARK_NAMES: Record<string, string> = {
 }
 
 interface TranslatorSandboxProps {
-  eyebrow?: string
+  eyebrow?: string | null
   title?: string
   description?: string
   onBack?: () => void
@@ -95,11 +95,18 @@ export function TranslatorSandbox({
       )}
 
       <div className={cn('max-w-2xl', onBack && 'mt-5')}>
-        <p className="eyebrow inline-flex items-center gap-2 text-gold-deep">
-          <Languages className="h-4 w-4" aria-hidden="true" />
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        {eyebrow && (
+          <p className="eyebrow inline-flex items-center gap-2 text-gold-deep">
+            <Languages className="h-4 w-4" aria-hidden="true" />
+            {eyebrow}
+          </p>
+        )}
+        <h2
+          className={cn(
+            'font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl',
+            eyebrow && 'mt-2',
+          )}
+        >
           {title}
         </h2>
         <p className="mt-2 text-base leading-relaxed text-ink-soft">{description}</p>

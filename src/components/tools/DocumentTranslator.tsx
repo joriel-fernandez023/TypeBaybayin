@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Check,
   Copy,
   Download,
+  ExternalLink,
   FileDown,
   FileText,
   FileUp,
@@ -34,6 +35,8 @@ const FORMAT_LABELS: Record<DocumentFormat, string> = {
   doc: 'DOC',
 }
 
+const PREVIEW_CHAR_LIMIT = 340
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -52,21 +55,40 @@ export function DocumentTranslator() {
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [downloadBusy, setDownloadBusy] = useState<string | null>(null)
+  const [previewBusy, setPreviewBusy] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const previewUrlsRef = useRef<Set<string>>(new Set())
 
   const encoded = useMemo(
     () => (extracted ? encodeBaybayinPreserving(extracted.text) : null),
     [extracted],
   )
 
+  useEffect(() => {
+    const urls = previewUrlsRef.current
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
+      urls.clear()
+    }
+  }, [])
+
+  function releasePreviewUrls() {
+    for (const url of previewUrlsRef.current) URL.revokeObjectURL(url)
+    previewUrlsRef.current.clear()
+  }
+
   async function processFile(nextFile: File) {
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
+    releasePreviewUrls()
     setFile(nextFile)
     setExtracted(null)
     setError(null)
     setCopied(false)
+    setPreviewBusy(false)
+    setPreviewError(null)
     setProgress({ stage: 'reading', message: 'Reading file…' })
 
     const format = detectDocumentFormat(nextFile.name)
@@ -107,12 +129,15 @@ export function DocumentTranslator() {
   function reset() {
     abortRef.current?.abort()
     abortRef.current = null
+    releasePreviewUrls()
     setFile(null)
     setExtracted(null)
     setError(null)
     setStatus('idle')
     setProgress(null)
     setCopied(false)
+    setPreviewBusy(false)
+    setPreviewError(null)
     if (inputRef.current) inputRef.current.value = ''
   }
 
@@ -155,17 +180,46 @@ export function DocumentTranslator() {
     }
   }
 
+  async function openPreview() {
+    if (!extracted || !encoded || !file || previewBusy) return
+    // Open the tab synchronously inside the click so popup blockers allow it,
+    // then point it at the generated file once the blob is ready.
+    const previewWindow = window.open('', '_blank')
+    if (!previewWindow) {
+      setPreviewError('Your browser blocked the new tab. Allow pop-ups for this site and try again.')
+      return
+    }
+    setPreviewBusy(true)
+    setPreviewError(null)
+    try {
+      const blob =
+        extracted.format === 'pdf'
+          ? await buildConvertedPdf(encoded.text)
+          : await buildHtmlDocument(encoded.text, `${file.name} — Baybayin`)
+      const url = URL.createObjectURL(blob)
+      previewUrlsRef.current.add(url)
+      previewWindow.opener = null
+      previewWindow.location.href = url
+    } catch {
+      previewWindow.close()
+      setPreviewError('The preview could not be opened. Please try again.')
+    } finally {
+      setPreviewBusy(false)
+    }
+  }
+
+  const previewFileName = file
+    ? convertedFileName(file.name, extracted?.format === 'pdf' ? 'pdf' : 'html')
+    : ''
+  const previewText = encoded?.text ?? ''
+  const previewIsClipped = previewText.length > PREVIEW_CHAR_LIMIT
   const primaryDownloadLabel =
     extracted?.format === 'pdf' ? 'Download converted PDF' : 'Download converted DOCX'
 
   return (
     <div>
       <div className="max-w-3xl">
-        <p className="eyebrow inline-flex items-center gap-2 text-gold-deep">
-          <FileText className="h-4 w-4" aria-hidden="true" />
-          Tool 02
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
           Document Translator
         </h2>
         <p className="mt-2 text-base leading-relaxed text-ink-soft">
@@ -351,7 +405,7 @@ export function DocumentTranslator() {
 
         <div className="flex flex-col rounded-3xl border-2 border-ink bg-ink p-5 text-cream shadow-hard-gold sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <span className="eyebrow text-[0.64rem] text-gold-light">Baybayin · output</span>
+            <span className="eyebrow text-[0.64rem] text-gold-light">Baybayin · preview</span>
             <button
               type="button"
               onClick={() => void copyOutput()}
@@ -363,26 +417,59 @@ export function DocumentTranslator() {
             </button>
           </div>
 
-          <div className="mt-3 flex min-h-[16rem] flex-1 items-start justify-center overflow-auto rounded-2xl border border-cream/10 bg-cream/[0.045] px-4 py-5">
-            {encoded?.text ? (
-              <p className="bb bb-wrap w-full whitespace-pre-wrap break-words text-left text-[1.55rem] leading-[2] text-gold-light sm:text-[1.8rem]">
-                {encoded.text}
+          {encoded?.text ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void openPreview()}
+                disabled={previewBusy}
+                aria-label={`Open converted document preview in a new tab: ${previewFileName}`}
+                className="group relative mt-3 flex min-h-[16rem] flex-1 cursor-pointer flex-col overflow-hidden rounded-2xl border border-cream/10 bg-cream/[0.045] text-left transition-colors hover:border-gold-light/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light disabled:cursor-wait"
+              >
+                <span className="relative block w-full overflow-hidden px-4 py-5" aria-hidden="true">
+                  <span className="bb bb-wrap block max-h-[13.5rem] w-full overflow-hidden whitespace-pre-wrap break-words text-left text-[1.55rem] leading-[2] text-gold-light sm:text-[1.8rem]">
+                    {previewText.slice(0, PREVIEW_CHAR_LIMIT)}
+                  </span>
+                  {previewIsClipped && (
+                    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#221b15] via-[#221b15]/85 to-transparent" />
+                  )}
+                </span>
+                <span className="mt-auto flex items-center justify-between gap-3 border-t border-cream/10 bg-cream/[0.04] px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-cream/85">{previewFileName}</span>
+                    <span className="mt-0.5 block text-[0.68rem] text-cream/45">
+                      {extracted?.format === 'pdf'
+                        ? 'Converted PDF · opens in the browser viewer'
+                        : 'Document preview · DOCX download stays for Word'}
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gold-light/40 px-3 py-1.5 text-[0.7rem] font-bold text-gold-light transition-colors group-hover:border-gold-light group-hover:bg-gold-light group-hover:text-ink">
+                    {previewBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {previewBusy ? 'Opening…' : 'Open in new tab'}
+                  </span>
+                </span>
+              </button>
+              {previewError && (
+                <p role="alert" className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-gold-light">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {previewError}
+                </p>
+              )}
+              <p className="mt-3 text-xs leading-relaxed text-cream/45">
+                Click the preview to open the converted file in a new browser tab.
               </p>
-            ) : (
-              <p className="my-auto max-w-xs text-center text-sm leading-relaxed text-cream/45">
+            </>
+          ) : (
+            <div className="mt-3 flex min-h-[16rem] flex-1 items-center justify-center rounded-2xl border border-cream/10 bg-cream/[0.045] px-4 py-5">
+              <p className="max-w-xs text-center text-sm leading-relaxed text-cream/45">
                 {status === 'working'
-                  ? 'Reading your document and preparing the Baybayin output…'
-                  : 'Upload a PDF, DOCX or DOC file and its Baybayin translation will appear here.'}
+                  ? 'Reading your document and preparing the Baybayin preview…'
+                  : 'Upload a PDF, DOCX or DOC file to preview its Baybayin conversion here.'}
               </p>
-            )}
-          </div>
-
-          {extracted && (
-            <div className="mt-4">
-              <p className="eyebrow text-[0.64rem] text-gold-light">Latin source</p>
-              <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-cream/10 bg-cream/[0.045] px-4 py-3 font-sans text-xs leading-relaxed text-cream/70">
-                {extracted.text}
-              </pre>
             </div>
           )}
         </div>

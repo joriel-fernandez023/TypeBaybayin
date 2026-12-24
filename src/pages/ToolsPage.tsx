@@ -1,15 +1,7 @@
-import { FileText, Languages, Type } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { ToolsHeader } from '../components/layout/ToolsHeader'
 import { DocumentTranslator } from '../components/tools/DocumentTranslator'
 import { FontTool } from '../components/tools/FontTool'
 import { TranslatorSandbox } from '../components/tools/TranslatorSandbox'
-
-const JUMP_LINKS = [
-  { id: 'translator-sandbox', number: '01', label: 'Translator Sandbox', icon: Languages },
-  { id: 'document-translator', number: '02', label: 'Document Translator', icon: FileText },
-  { id: 'baybayin-font', number: '03', label: 'Baybayin Font', icon: Type },
-] as const
 
 export function ToolsPage() {
   return (
@@ -34,37 +26,29 @@ export function ToolsPage() {
               you go.
             </p>
           </div>
-
-          <nav aria-label="Tools on this page" className="mt-7 flex flex-wrap gap-2">
-            {JUMP_LINKS.map((link) => (
-              <Link
-                key={link.id}
-                to={{ pathname: '/tools', hash: `#${link.id}` }}
-                className="group inline-flex items-center gap-2 rounded-full border-2 border-line bg-cream px-4 py-2 text-sm font-bold text-ink-soft transition-colors hover:border-ink hover:text-ink"
-              >
-                <link.icon className="h-4 w-4 text-gold-deep" aria-hidden="true" />
-                <span className="tabular text-xs font-bold text-gold-deep">{link.number}</span>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <section id="translator-sandbox" className="scroll-mt-24 py-10 sm:py-12">
+        <section id="translator-sandbox" className="scroll-mt-44 py-10 sm:py-12 lg:scroll-mt-24">
           <TranslatorSandbox
-            eyebrow="Tool 01"
+            eyebrow={null}
             title="Translator Sandbox"
             description="Type Tagalog or English in Latin letters and watch it turn into Baybayin live, or paste Baybayin script to read it back in Latin letters. There is no language switch here — the sandbox handles both. Numbers, punctuation, symbols, line breaks and unsupported letters all stay intact. Nothing is saved — experiment freely."
           />
         </section>
 
-        <section id="document-translator" className="scroll-mt-24 border-t border-dashed border-ink/15 py-10 sm:py-12">
+        <section
+          id="document-translator"
+          className="scroll-mt-44 border-t border-dashed border-ink/15 py-10 sm:py-12 lg:scroll-mt-24"
+        >
           <DocumentTranslator />
         </section>
 
-        <section id="baybayin-font" className="scroll-mt-24 border-t border-dashed border-ink/15 py-10 sm:py-12">
+        <section
+          id="baybayin-font"
+          className="scroll-mt-44 border-t border-dashed border-ink/15 py-10 sm:py-12 lg:scroll-mt-24"
+        >
           <FontTool />
         </section>
       </div>

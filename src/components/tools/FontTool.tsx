@@ -74,11 +74,7 @@ export function FontTool() {
   return (
     <div>
       <div className="max-w-3xl">
-        <p className="eyebrow inline-flex items-center gap-2 text-gold-deep">
-          <Type className="h-4 w-4" aria-hidden="true" />
-          Tool 03
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
           Baybayin Font
         </h2>
         <p className="mt-2 text-base leading-relaxed text-ink-soft">
@@ -254,6 +250,16 @@ export function FontTool() {
                 browsers do; <strong className="font-semibold text-cream">Excel and some basic editors may not</strong>,
                 so typed Latin can stay Latin there. Use the sandbox to translate first, then paste the result with the
                 standard font.
+              </span>
+            </li>
+            <li className="flex gap-2.5">
+              <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-light" />
+              <span>
+                In Microsoft Word, click the text in the smart font, open{' '}
+                <strong className="font-semibold text-cream">Font → Advanced → Ligatures</strong>, and choose{' '}
+                <strong className="font-semibold text-cream">Standard</strong> or{' '}
+                <strong className="font-semibold text-cream">All</strong>. Restart Word after installing the font so the
+                updated file is picked up.
               </span>
             </li>
             <li className="flex gap-2.5">

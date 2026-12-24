@@ -35,12 +35,7 @@ export function ToolsIntro() {
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
-            eyebrow="Tools"
-            title={
-              <>
-                Practical tools for <em className="italic text-gold-deep">Baybayin</em> every day
-              </>
-            }
+            title="Tools"
             description="Three tools in one place: a live translator sandbox, a document translator that turns PDF and Word files into Baybayin, and downloadable fonts you can use in your own documents, presentations and spreadsheets."
           />
           <ButtonLink to="/tools" size="lg" variant="dark" className="self-start">
