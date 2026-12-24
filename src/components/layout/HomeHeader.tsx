@@ -8,6 +8,7 @@ import { SiteHeader } from './SiteHeader'
 const SECTIONS = [
   { id: 'home', label: 'Home' },
   { id: 'lessons', label: 'Lessons' },
+  { id: 'tools', label: 'Tools' },
   { id: 'records', label: 'Records' },
 ] as const
 

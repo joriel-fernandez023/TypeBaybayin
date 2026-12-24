@@ -8,6 +8,7 @@ import {
   countWords,
   decodeBaybayin,
   encodeBaybayin,
+  encodeBaybayinPreserving,
   gradeTransition,
   hasUnsupportedLetters,
   isCorrectAnswer,
@@ -314,6 +315,35 @@ describe('gradeTransition', () => {
 
   it('strips punctuation and digits without recording keystrokes', () => {
     expect(gradeTransition(accepted, 'tu', 'tu!7')).toEqual({ value: 'tu', tally: { clean: 0, errors: 0 } })
+  })
+})
+
+describe('encodeBaybayinPreserving', () => {
+  it('keeps digits, punctuation, symbols and line breaks intact', () => {
+    const result = encodeBaybayinPreserving('Salamat, 2026!\nMagandang umaga (po)? 50% #1')
+    expect(result.text).toBe(
+      `${toBaybayin('salamat')}, 2026!\n${toBaybayin('magandang umaga')} (${toBaybayin('po')})? 50% #1`,
+    )
+    expect(result.unsupported).toEqual([])
+  })
+
+  it('keeps hyphens visible while still separating syllable groups', () => {
+    expect(encodeBaybayinPreserving('pag-ibig').text).toBe(
+      `${toBaybayin('pag')}-${toBaybayin('ibig')}`,
+    )
+    expect(decodeBaybayin(encodeBaybayinPreserving('pag-ibig').text).text).toBe('pag-ibig')
+  })
+
+  it('preserves unsupported letters and reports them', () => {
+    const result = encodeBaybayinPreserving('café crème')
+    expect(result.text).toBe(`${toBaybayin('caf')}é ${toBaybayin('cr')}è${toBaybayin('me')}`)
+    expect(result.unsupported).toEqual(['é', 'è'])
+  })
+
+  it('preserves tabs and multiple spaces', () => {
+    expect(encodeBaybayinPreserving('ba\t\tka  po').text).toBe(
+      `${toBaybayin('ba')}\t\t${toBaybayin('ka')}  ${toBaybayin('po')}`,
+    )
   })
 })
 

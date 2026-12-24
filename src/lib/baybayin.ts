@@ -201,6 +201,44 @@ export function encodeBaybayin(input: string): EncodeResult {
   return { text: words.join(' '), unsupported }
 }
 
+/**
+ * Converts Latin text into Modern Baybayin while keeping everything that is
+ * not a supported Latin letter intact: digits, punctuation, symbols, hyphens,
+ * line breaks and unsupported letters all stay in place. Used by the
+ * translator sandbox and the document translator so documents keep their
+ * numbers, punctuation and formatting marks.
+ */
+export function encodeBaybayinPreserving(input: string): EncodeResult {
+  const normalized = input.normalize('NFC')
+  const unsupported = new Set<string>()
+  let out = ''
+  let run = ''
+
+  const flush = () => {
+    if (!run) return
+    out += encodeWord(run)
+    run = ''
+  }
+
+  for (const ch of Array.from(normalized)) {
+    const lower = ch.toLowerCase()
+    if (/^[a-zñ]$/.test(lower)) {
+      run += lower
+      continue
+    }
+    flush()
+    if (/\p{L}/u.test(ch)) {
+      unsupported.add(lower)
+      out += ch
+    } else {
+      out += ch
+    }
+  }
+  flush()
+
+  return { text: out, unsupported: Array.from(unsupported) }
+}
+
 /** Convenience wrapper that returns only the Baybayin text. */
 export function toBaybayin(input: string): string {
   return encodeBaybayin(input).text

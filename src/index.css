@@ -9,10 +9,20 @@
   font-display: swap;
 }
 
+/* Smart Latin-typing font: type Latin letters and OpenType ligatures turn them into Baybayin syllables. */
+@font-face {
+  font-family: "Modern Baybayin Latin";
+  src: url("./assets/ModernBaybayinLatin.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-baybayin: "Modern Baybayin", "Noto Sans Tagalog", "Segoe UI Historic", "Noto Sans Tagalog Fallback", sans-serif;
+  --font-baybayin-latin: "Modern Baybayin Latin", "Modern Baybayin", "Noto Sans Tagalog", sans-serif;
 
   --color-parchment: #f5eedd;
   --color-parchment-deep: #ebe0c8;
@@ -179,6 +189,18 @@
   }
 
   .bb-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Smart Latin-typing font: Latin letters shape into Baybayin through OpenType ligatures. */
+  .bb-latin {
+    font-family: var(--font-baybayin-latin);
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0.015em;
+    font-feature-settings: "rlig" 1, "liga" 1, "calt" 1;
+    font-variant-ligatures: common-ligatures contextual;
     white-space: normal;
     overflow-wrap: anywhere;
   }

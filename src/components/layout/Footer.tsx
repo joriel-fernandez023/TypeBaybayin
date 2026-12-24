@@ -1,4 +1,4 @@
-import { BookOpen, Gamepad2, Home, Mail, Trophy } from 'lucide-react'
+import { BookOpen, Gamepad2, Home, Mail, Trophy, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toBaybayin } from '../../lib/baybayin'
 import { Bb } from '../ui/BaybayinText'
@@ -11,6 +11,7 @@ const EXPLORE = [
   { to: '/play', label: 'Play a round', icon: Gamepad2 },
   { to: '/lessons', label: 'Lessons', icon: BookOpen },
   { to: '/lessons/practice', label: 'Practice mode', icon: BookOpen },
+  { to: '/tools', label: 'Tools', icon: Wrench },
   { to: '/records', label: 'Local records', icon: Trophy },
 ]
 
