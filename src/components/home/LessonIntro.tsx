@@ -1,5 +1,4 @@
 import { ArrowRight, Languages, LayoutGrid, PenLine, ScrollText } from 'lucide-react'
-import { CHART_ROWS, INDEPENDENT_VOWEL_CELLS } from '../../data/chart'
 import { LESSONS } from '../../data/lessons'
 import { Bb } from '../ui/BaybayinText'
 import { ButtonLink } from '../ui/Button'
@@ -41,7 +40,6 @@ const TOPICS = [
 ]
 
 export function LessonIntro() {
-  const baseRow = CHART_ROWS[0]
   return (
     <section id="lessons" className="relative scroll-mt-24 overflow-hidden border-y border-line bg-parchment-deep/70">
       <div aria-hidden="true" className="weave absolute inset-0 opacity-70" />
@@ -90,24 +88,6 @@ export function LessonIntro() {
               </article>
             )
           })}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-cream/80 px-5 py-4">
-          <p className="eyebrow mr-1 shrink-0 text-[0.66rem] text-ink-muted">Independent vowels</p>
-          {INDEPENDENT_VOWEL_CELLS.map((cell) => (
-            <span key={cell.id} className="inline-flex items-baseline gap-1.5">
-              <Bb raw={cell.glyph} className="text-2xl leading-none text-ink" />
-              <span className="text-xs font-bold text-ink-muted">{cell.latin}</span>
-            </span>
-          ))}
-          <span className="h-5 w-px bg-line" aria-hidden="true" />
-          <p className="eyebrow mr-1 shrink-0 text-[0.66rem] text-ink-muted">Ba row</p>
-          {baseRow.cells.map((cell) => (
-            <span key={cell.id} className="inline-flex items-baseline gap-1.5">
-              <Bb raw={cell.glyph} className="text-2xl leading-none text-ink" />
-              <span className="text-xs font-bold text-ink-muted">{cell.latin}</span>
-            </span>
-          ))}
         </div>
       </div>
     </section>

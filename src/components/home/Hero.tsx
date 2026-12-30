@@ -64,29 +64,6 @@ function HeroArt() {
           </p>
         </div>
       </Link>
-
-      {/* Floating rule cards */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 flex rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-ink px-3 py-2.5 text-cream shadow-hard-white motion-safe:animate-float sm:gap-3 sm:px-4"
-      >
-        <Bb latin="be" className="text-[2rem] leading-none text-gold-light sm:text-[2.3rem]" />
-        <span>
-          <span className="block text-[0.7rem] font-bold uppercase tracking-wider text-gold-light">Four vowel marks</span>
-          <span className="block text-xs font-semibold text-cream/85">be · bi · bo · bu</span>
-        </span>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 flex -rotate-[3deg] items-center gap-2.5 rounded-2xl border-2 border-ink bg-gold px-3 py-2.5 text-ink shadow-hard motion-safe:animate-float-late sm:gap-3 sm:px-4"
-      >
-        <Bb latin="b" className="text-[2rem] leading-none sm:text-[2.3rem]" />
-        <span>
-          <span className="block text-[0.7rem] font-bold uppercase tracking-wider text-ink/65">X kudlit below</span>
-          <span className="block text-xs font-bold text-ink">ba → b (vowel cancelled)</span>
-        </span>
-      </div>
     </div>
   )
 }
